@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Z-BOM POC CLI — 3개 CI(GitHub/GitLab/Jenkins)가 공통으로 호출하는 코어.
+#   scan            : git archive(추적 소스만) → 업로드 → 폴링 → summary.json
+#   render-github   : summary.json → PR 코멘트 마크다운(zbom-comment.md)
+#   render-gitlab   : summary.json → MR 노트 마크다운(zbom-mr-note.md)
+#   render-jenkins  : summary.json → 빌드 리포트 HTML(zbom-report.html)
+# 인증: 서버 발급 키 Z_BOM_TOKEN 한 개.  서버: Z_BOM_URL.
+set -euo pipefail
+
+SERVER="${Z_BOM_URL:-http://127.0.0.1:8787}"
+TOKEN="${Z_BOM_TOKEN:-poc-token}"
+SUMMARY="${ZBOM_SUMMARY:-summary.json}"
+
+cmd="${1:-help}"; shift || true
+
+scan() {
+  local TYPE=code NAME="poc/sample@HEAD" SRC="."
+  while [ $# -gt 0 ]; do case "$1" in
+    --type) TYPE="$2"; shift 2;;
+    --name) NAME="$2"; shift 2;;
+    --src)  SRC="$2";  shift 2;;
+    *) shift;;
+  esac; done
+
+  local ARC; ARC="${TMPDIR:-/tmp}/zbom-src-$$.tar.gz"
+  if git -C "$SRC" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -C "$SRC" archive --format=tar.gz -o "$ARC" HEAD
+    echo "[z-bom] git archive (추적 소스만, .git·산출물 제외): $SRC"
+  else
+    tar -czf "$ARC" -C "$SRC" . 2>/dev/null
+    echo "[z-bom] tar archive: $SRC"
+  fi
+  echo "[z-bom] source.tar.gz = $(wc -c < "$ARC" | tr -d ' ') bytes"
+
+  local PID
+  PID=$(curl -fsS -X POST "$SERVER/api/projects" \
+        -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+        -d "{\"name\":\"$NAME\",\"type\":\"$TYPE\"}" \
+        | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
+  echo "[z-bom] POST /api/projects -> id=$PID  (name=$NAME)"
+
+  curl -fsS -X POST "$SERVER/api/files?id=$PID" \
+       -H "Authorization: Bearer $TOKEN" --data-binary "@$ARC" >/dev/null
+  echo "[z-bom] POST /api/files (업로드)"
+
+  local RES="" ST=""
+  for i in $(seq 1 30); do
+    RES=$(curl -fsS "$SERVER/api/projects/$PID/sbom" -H "Authorization: Bearer $TOKEN")
+    ST=$(echo "$RES" | python3 -c 'import sys,json;print(json.load(sys.stdin)["status"])')
+    [ "$ST" = "done" ] && break
+    echo "[z-bom] GET /api/projects/$PID/sbom -> $ST (poll $i)"; sleep 1
+  done
+  echo "$RES" > "$SUMMARY"
+  rm -f "$ARC"
+  echo "[z-bom] 분석 완료 -> $SUMMARY"
+  python3 - "$SUMMARY" <<'PY'
+import sys, json
+d = json.load(open(sys.argv[1]))
+c, v = d["components"], d["vulnerabilities"]
+print("  점검유형 :", d["type"])
+print(f"  컴포넌트 : SBOM {c['sbom']} · HBOM {c['hbom']}")
+print(f"  취약점   : Critical {v['critical']} · High {v['high']} · Medium {v['medium']} · Low {v['low']}")
+print("  보고서   :", d["report_url"])
+PY
+}
+
+render() {  # $1 = github|gitlab|jenkins
+  python3 - "$SUMMARY" "$1" <<'PY'
+import sys, json
+d = json.load(open(sys.argv[1])); fmt = sys.argv[2]
+c, v, t, url = d["components"], d["vulnerabilities"], d["type"], d["report_url"]
+comp = f"SBOM {c['sbom']} · HBOM {c['hbom']}"
+vuln = f"Critical {v['critical']} · High {v['high']} · Medium {v['medium']} · Low {v['low']}"
+if fmt == "github":
+    print(f"""<!-- z-bom-report -->
+## 🔍 SBOM 진단 결과
+| 항목 | 값 |
+|---|---|
+| 점검유형 | {t} |
+| 컴포넌트 | {comp} |
+| 취약점 | {vuln} |
+
+[전체 보고서]({url})""")
+elif fmt == "gitlab":
+    print(f"""**SBOM 진단 결과** · 점검유형 `{t}`
+- 컴포넌트: {comp}
+- 취약점: {vuln}
+- 보고서: {url}""")
+elif fmt == "jenkins":
+    print(f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>Z-BOM SBOM 진단 결과</title></head>
+<body style="font-family:Pretendard,sans-serif;padding:24px;color:#333">
+<h2>🔍 SBOM 진단 결과</h2>
+<table border="1" cellpadding="7" style="border-collapse:collapse">
+<tr><th align="left">점검유형</th><td>{t}</td></tr>
+<tr><th align="left">컴포넌트</th><td>{comp}</td></tr>
+<tr><th align="left">취약점</th><td>{vuln}</td></tr>
+</table>
+<p><a href="{url}">전체 보고서 →</a></p></body></html>""")
+PY
+}
+
+case "$cmd" in
+  scan)           scan "$@";;
+  render-github)  render github  > zbom-comment.md;  echo "[z-bom] PR 코멘트 -> zbom-comment.md"; echo "---"; cat zbom-comment.md;;
+  render-gitlab)  render gitlab  > zbom-mr-note.md;  echo "[z-bom] MR 노트 -> zbom-mr-note.md";   echo "---"; cat zbom-mr-note.md;;
+  render-jenkins) render jenkins > zbom-report.html; echo "[z-bom] 빌드 리포트 -> zbom-report.html (HTML Publisher/Checks용)";;
+  *) echo "usage: z-bom scan|render-github|render-gitlab|render-jenkins";;
+esac
