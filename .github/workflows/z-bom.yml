@@ -1,0 +1,43 @@
+name: Z-BOM SBOM 진단
+on:
+  pull_request:
+  workflow_dispatch:        # 수동 실행도 허용 (PR 없이 테스트)
+
+jobs:
+  zbom:
+    runs-on: [self-hosted, zbom]      # 온프렘 self-hosted runner (소스 사내망 밖으로 안 나감)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SBOM 진단 (공통 코어)
+        env:
+          Z_BOM_URL: ${{ secrets.Z_BOM_URL }}
+          Z_BOM_TOKEN: ${{ secrets.Z_BOM_TOKEN }}
+        run: |
+          chmod +x .zbom/z-bom
+          .zbom/z-bom scan \
+            --type code \
+            --name "${{ github.repository }}@${{ github.sha }}" \
+            --src .
+
+      - name: 결과 아티팩트
+        uses: actions/upload-artifact@v4
+        with:
+          name: zbom-summary
+          path: summary.json
+
+      - name: PR 코멘트 업서트
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .zbom/z-bom render-github
+          # '<!-- z-bom-report -->' 마커로 기존 코멘트를 찾아 있으면 수정, 없으면 생성 (업서트·비차단)
+          PR=${{ github.event.number }}
+          ID=$(gh api repos/${{ github.repository }}/issues/$PR/comments \
+                 --jq '.[] | select(.body|contains("<!-- z-bom-report -->")) | .id' | head -1)
+          if [ -n "$ID" ]; then
+            gh api -X PATCH repos/${{ github.repository }}/issues/comments/$ID -F body=@zbom-comment.md
+          else
+            gh api -X POST  repos/${{ github.repository }}/issues/$PR/comments -F body=@zbom-comment.md
+          fi
