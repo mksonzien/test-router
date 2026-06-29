@@ -1,0 +1,594 @@
+diff --git a/wpa_supplicant/bss.h b/wpa_supplicant/bss.h
+old mode 100644
+new mode 100755
+index 53ba03f..978d2a3
+--- a/wpa_supplicant/bss.h
++++ b/wpa_supplicant/bss.h
+@@ -68,6 +68,40 @@ struct wpa_bss_anqp {
+ #endif /* CONFIG_HS20 */
+ };
+ 
++struct wpa_bss_ie_tpinfo {
++	/** IEEE80211_ELEMID_VENDOR 221(0xdd) */
++	u8 id;
++	/** Length in bytes */
++	u8 len;
++	/** Fix value: 0x00, 0x1d, 0x0f */
++	u8 oui[3];
++	/** OUI type, Deco:0x01, RE:0x10 */
++	u8 type;
++	/** subnet type:AP:0x01, RE:0x02 */
++	u8 net_type;
++	/** one mesh support, support : 1, not support:0, C7 and RE300v1 are set 1 */
++	/** one mesh enable, enable: 1, unenable: 0, depends on user */
++	/** C7? RE300v1 is not support 4addr (0) */
++	/** C7? RE300v1 is not support 4addr (0) */
++	u8 bitmap;
++	/* level in the subnet, Router: 0, +1 */
++	u8 level;
++	/* uplink mask: 2.4G:0x01 5G:0x10 2.4G+5G:0x11 */
++	u8 uplink_mask;
++	/* mac of the subnet: Router AP's Lan MAC */
++	u8 mac[6];
++	/* label of the subnet: group id */
++	u8 label[8];
++	/* uplink rate */
++	u16 uplink_rate;
++	/* node_id */
++	u16 node_id;
++	/* product type: TPIE中产品标识，值域（待确认）*/
++	u16 product_type;
++	/* reserved: 保留字段, 未使用，默认值为0 */
++	u16 reserved;
++};
++
+ /**
+  * struct wpa_bss - BSS table
+  *
+diff --git a/wpa_supplicant/config.c b/wpa_supplicant/config.c
+old mode 100644
+new mode 100755
+index 481dda3..077f878
+--- a/wpa_supplicant/config.c
++++ b/wpa_supplicant/config.c
+@@ -5308,6 +5308,7 @@ static const struct global_parse_data global_fields[] = {
+ 	{ STR_RANGE(model_number, 0, 32), CFG_CHANGED_WPS_STRING },
+ 	{ STR_RANGE(serial_number, 0, 32), CFG_CHANGED_WPS_STRING },
+ 	{ FUNC(device_type), CFG_CHANGED_DEVICE_TYPE },
++	{ INT_RANGE(tp_mesh_enable, 0, 1), 0 },
+ 	{ FUNC(os_version), CFG_CHANGED_OS_VERSION },
+ 	{ STR(config_methods), CFG_CHANGED_CONFIG_METHODS },
+ 	{ INT_RANGE(wps_cred_processing, 0, 2), 0 },
+diff --git a/wpa_supplicant/config.h b/wpa_supplicant/config.h
+old mode 100644
+new mode 100755
+index 408e72d..d79e10b
+--- a/wpa_supplicant/config.h
++++ b/wpa_supplicant/config.h
+@@ -752,6 +752,13 @@ struct wpa_config {
+ 	 */
+ 	char *serial_number;
+ 
++	/**
++	 * tp_mesh_enable - for tp mesh
++	 * 0 = disable mesh (default)
++	 * 1 = enable mesh
++	 */
++	int tp_mesh_enable;
++
+ 	/**
+ 	 * device_type - Primary Device Type (WPS)
+ 	 */
+diff --git a/wpa_supplicant/config_ssid.h b/wpa_supplicant/config_ssid.h
+old mode 100644
+new mode 100755
+index 84ad015..1fe7099
+--- a/wpa_supplicant/config_ssid.h
++++ b/wpa_supplicant/config_ssid.h
+@@ -1139,6 +1139,27 @@ struct wpa_ssid {
+ 	 */
+ 	int multi_ap_backhaul_sta;
+ 
++	/**
++	 * easymesh_support - Easymesh support
++	 * 0 = support easymesh
++	 * 1 = not support easymesh
++	 */
++	int easymesh_support;
++
++	/**
++	 * onemesh_support - TP-LINK onemesh support
++	 * 0 = support onemesh
++	 * 1 = not support onemesh
++	 */
++	int onemesh_support;
++
++#define MAX_ONEMESH_TPIE_LEN 32
++	/**
++	 * onemesh_tpie - TP-LINK onemesh TPIE
++	 * value equal to struct wpa_bss_ie_tpinfo in bss.h
++	 */
++	u8 onemesh_tpie[MAX_ONEMESH_TPIE_LEN];
++
+ 	/**
+ 	 * ft_eap_pmksa_caching - Whether FT-EAP PMKSA caching is allowed
+ 	 * 0 = do not try to use PMKSA caching with FT-EAP
+diff --git a/wpa_supplicant/ctrl_iface.c b/wpa_supplicant/ctrl_iface.c
+old mode 100644
+new mode 100755
+index 65fc6d1..b45d127
+--- a/wpa_supplicant/ctrl_iface.c
++++ b/wpa_supplicant/ctrl_iface.c
+@@ -5622,6 +5622,118 @@ static int wpa_supplicant_ctrl_iface_ap_scan(
+ 	return wpa_supplicant_set_ap_scan(wpa_s, ap_scan);
+ }
+ 
++static int wpa_supplicant_ctrl_iface_get_tp_mesh_enable(
++	struct wpa_supplicant *wpa_s, char *buf, size_t buflen)
++{
++	char *pos, *end;
++	int ret;
++
++	pos = buf;
++	end = buf + buflen;
++
++	ret = os_snprintf(pos, end - pos, "%d\n", wpa_s->tp_mesh_enable);
++	if (os_snprintf_error(end - pos, ret))
++		return pos - buf;
++	pos += ret;
++
++	return pos - buf;
++}
++
++static int wpa_supplicant_ctrl_iface_tp_mesh_enable(
++	struct wpa_supplicant *wpa_s, char *cmd)
++{
++	int tp_mesh_enable = atoi(cmd);
++	wpa_s->tp_mesh_enable = tp_mesh_enable;
++
++	wpa_printf(MSG_DEBUG, "wpa_s->tp_mesh_enable = %d", wpa_s->tp_mesh_enable);
++	return 0;
++}
++
++static int wpa_supplicant_ctrl_iface_get_node_id(
++	struct wpa_supplicant *wpa_s, char *buf, size_t buflen)
++{
++	char *pos, *end;
++	int ret;
++
++	pos = buf;
++	end = buf + buflen;
++
++	ret = os_snprintf(pos, end - pos, "0x%04X\n", wpa_s->node_id);
++	if (os_snprintf_error(end - pos, ret))
++		return pos - buf;
++	pos += ret;
++
++	return pos - buf;
++}
++
++static int wpa_supplicant_ctrl_iface_node_id(
++	struct wpa_supplicant *wpa_s, char *cmd)
++{
++	int node_id;
++
++	if (os_strstr(cmd, "0x") || os_strstr(cmd, "0X")) {
++		node_id = strtol(cmd, NULL, 16);
++	}
++	else {
++		node_id = strtol(cmd, NULL, 0);
++	}
++	wpa_s->node_id = (u16)node_id;
++	if(wpa_s->node_id == 0)
++		wpa_s->is_conn_specific_nodeid = 0;
++	else
++		wpa_s->is_conn_specific_nodeid = 1;
++
++	wpa_printf(MSG_DEBUG, "wpa_s->node_id = %04X, wpa_s->is_conn_specific_nodeid = %d",
++	           wpa_s->node_id, wpa_s->is_conn_specific_nodeid);
++	return 0;
++}
++
++static int wpa_supplicant_ctrl_iface_get_rootap_tpie(
++	struct wpa_supplicant *wpa_s, char *buf, size_t buflen)
++{
++	char *pos, *end;
++	int i, ret;
++
++	pos = buf;
++	end = buf + buflen;
++
++	if (wpa_s->current_ssid)
++	{
++		for (i = 0; i < MAX_ONEMESH_TPIE_LEN; i++)
++		{
++			ret = os_snprintf(pos, end - pos, "%02X", wpa_s->current_ssid->onemesh_tpie[i]);
++			if (os_snprintf_error(end - pos, ret))
++				return pos - buf;
++			pos += ret;
++		}
++		ret = os_snprintf(pos, end - pos, "\n");
++		if (os_snprintf_error(end - pos, ret))
++			return pos - buf;
++		pos += ret;
++	}
++
++	return pos - buf;
++}
++
++static int wpa_supplicant_ctrl_iface_get_easymesh_support(
++	struct wpa_supplicant *wpa_s, char *buf, size_t buflen)
++{
++	char *pos, *end;
++	int ret;
++
++	pos = buf;
++	end = buf + buflen;
++
++	if (wpa_s->current_ssid)
++	{
++		ret = os_snprintf(pos, end - pos, "%d\n", wpa_s->current_ssid->easymesh_support);
++		if (os_snprintf_error(end - pos, ret))
++			return pos - buf;
++		pos += ret;
++	}
++
++	return pos - buf;
++}
+ 
+ static int wpa_supplicant_ctrl_iface_scan_interval(
+ 	struct wpa_supplicant *wpa_s, char *cmd)
+@@ -12164,6 +12276,24 @@ char * wpa_supplicant_ctrl_iface_process(struct wpa_supplicant *wpa_s,
+ 	} else if (os_strncmp(buf, "AP_SCAN ", 8) == 0) {
+ 		if (wpa_supplicant_ctrl_iface_ap_scan(wpa_s, buf + 8))
+ 			reply_len = -1;
++	} else if (os_strcmp(buf, "TP_MESH_ENABLE") == 0) {
++		reply_len = wpa_supplicant_ctrl_iface_get_tp_mesh_enable(
++			wpa_s, reply, reply_size);
++	} else if (os_strncmp(buf, "TP_MESH_ENABLE ", 15) == 0) {
++		if (wpa_supplicant_ctrl_iface_tp_mesh_enable(wpa_s, buf + 15))
++			reply_len = -1;
++	} else if (os_strcmp(buf, "NODE_ID") == 0) {
++		reply_len = wpa_supplicant_ctrl_iface_get_node_id(
++			wpa_s, reply, reply_size);
++	} else if (os_strncmp(buf, "NODE_ID ", 8) == 0) {
++		if (wpa_supplicant_ctrl_iface_node_id(wpa_s, buf + 8))
++			reply_len = -1;
++	} else if (os_strcmp(buf, "ROOTAP_TPIE_GET") == 0) {
++		reply_len = wpa_supplicant_ctrl_iface_get_rootap_tpie(
++			wpa_s, reply, reply_size);
++	} else if (os_strcmp(buf, "EASYMESH_SUPPORT") == 0) {
++		reply_len = wpa_supplicant_ctrl_iface_get_easymesh_support(
++			wpa_s, reply, reply_size);
+ 	} else if (os_strncmp(buf, "SCAN_INTERVAL ", 14) == 0) {
+ 		if (wpa_supplicant_ctrl_iface_scan_interval(wpa_s, buf + 14))
+ 			reply_len = -1;
+diff --git a/wpa_supplicant/events.c b/wpa_supplicant/events.c
+old mode 100644
+new mode 100755
+index 116693a..33f63d8
+--- a/wpa_supplicant/events.c
++++ b/wpa_supplicant/events.c
+@@ -561,6 +561,8 @@ static int wpa_supplicant_match_privacy(struct wpa_bss *bss,
+ 	return !privacy;
+ }
+ 
++#define GET_NODE_ID_FROM_TPIE(x)    (u16 )((((u8 *)(x))[26] << 8) + ((u8 *)(x))[27])
++#define GET_LEVEL_FROM_TPIE(x)      (((u8 *)(x))[8])
+ 
+ static int wpa_supplicant_ssid_bss_match(struct wpa_supplicant *wpa_s,
+ 					 struct wpa_ssid *ssid,
+@@ -574,11 +576,41 @@ static int wpa_supplicant_ssid_bss_match(struct wpa_supplicant *wpa_s,
+ 	int wep_ok;
+ #endif /* CONFIG_WEP */
+ 	bool is_6ghz_bss = is_6ghz_freq(bss->freq);
++	u16 rootapodeid = 0;
++	u8  tpie_level = 2;
++	u8 *tpie = NULL;
+ 
+ 	ret = wpas_wps_ssid_bss_match(wpa_s, ssid, bss);
+ 	if (ret >= 0)
+ 		return ret;
+ 
++	wpa_printf(MSG_ERROR, "wpa_s->tp_mesh_enable = %d",wpa_s->tp_mesh_enable);
++	if(wpa_s->tp_mesh_enable != 0)
++	{
++		tpie = (u8 *)wpa_bss_get_vendor_ie(bss, ONEMESH_IE_VENDOR_TYPE);
++		if(!tpie)
++			tpie = (u8 *)wpa_bss_get_vendor_ie(bss, ONEMESH_IE_VENDOR_TYPE_V2);
++		if(tpie)
++		{
++			rootapodeid = GET_NODE_ID_FROM_TPIE(tpie);
++			wpa_printf(MSG_DEBUG, "wpa_supplicant_ssid_bss_match scan AP node id: 0x%04x, root ap node id: 0x%04x",
++					   rootapodeid, wpa_s->node_id);
++			if(wpa_s->is_conn_specific_nodeid && rootapodeid != wpa_s->node_id)
++			{
++				wpa_printf(MSG_DEBUG, "wpa_supplicant_ssid_bss_match Node ID not match!!!");
++				return 0;
++			}
++			tpie_level = GET_LEVEL_FROM_TPIE(tpie);
++			wpa_printf(MSG_DEBUG, "wpa_supplicant_ssid_bss_match scan AP level %d", tpie_level);
++			if (tpie_level >= 2)
++			{
++				wpa_printf(MSG_DEBUG, "wpa_supplicant_ssid_bss_match Can't connect to AP which level(%d) greater than 2!!!",
++						   tpie_level);
++				return 0;
++			}
++		}
++	}
++
+ #ifdef CONFIG_WEP
+ 	/* Allow TSN if local configuration accepts WEP use without WPA/WPA2 */
+ 	wep_ok = !wpa_key_mgmt_wpa(ssid->key_mgmt) &&
+@@ -1652,24 +1684,77 @@ wpa_supplicant_select_bss(struct wpa_supplicant *wpa_s,
+ 		wpa_dbg(wpa_s, MSG_DEBUG, "Selecting BSS from priority group %d",
+ 			group->priority);
+ 
++	struct wpa_bss *bss, *select_bss = NULL;
++	struct wpa_bss_ie_tpinfo *tpie;
++	struct wpa_ssid *ssid;
++	int onemesh_bss = 0;
++	int rssi_max = -255;
+ 	for (i = 0; i < wpa_s->last_scan_res_used; i++) {
+-		struct wpa_bss *bss = wpa_s->last_scan_res[i];
++		bss = wpa_s->last_scan_res[i];
+ 
+ 		wpa_s->owe_transition_select = 1;
+-		*selected_ssid = wpa_scan_res_match(wpa_s, i, bss, group,
++		ssid = wpa_scan_res_match(wpa_s, i, bss, group,
+ 						    only_first_ssid, 1);
+ 		wpa_s->owe_transition_select = 0;
+-		if (!*selected_ssid)
++		if (!ssid)
+ 			continue;
+-		wpa_dbg(wpa_s, MSG_DEBUG, "   selected %sBSS " MACSTR
+-			" ssid='%s'",
+-			bss == wpa_s->current_bss ? "current ": "",
+-			MAC2STR(bss->bssid),
+-			wpa_ssid_txt(bss->ssid, bss->ssid_len));
+-		return bss;
++		if (wpa_s->tp_mesh_enable != 0) {
++			tpie = (struct wpa_bss_ie_tpinfo *)
++					wpa_bss_get_vendor_ie(bss, ONEMESH_IE_VENDOR_TYPE);
++			if (!tpie) {
++				tpie = (struct wpa_bss_ie_tpinfo *)
++						wpa_bss_get_vendor_ie(bss, ONEMESH_IE_VENDOR_TYPE_V2);
++			}
++			if (tpie) {
++				wpa_dbg(wpa_s, MSG_DEBUG, "bss rssi=%d, tpie_level=%d", bss->level, tpie->level);
++				onemesh_bss = tpie->bitmap & 0x03;
++				wpa_dbg(wpa_s, MSG_DEBUG, "bss %ssupport onemesh", onemesh_bss ? "" : "un");
++
++				if (bss->level > -75 && tpie->level == 0) {
++					*selected_ssid = ssid;
++					wpa_dbg(wpa_s, MSG_DEBUG, "   selected %sBSS " MACSTR
++						" ssid='%s', onemesh %ssupported",
++						bss == wpa_s->current_bss ? "current ": "",
++						MAC2STR(bss->bssid),
++						wpa_ssid_txt(bss->ssid, bss->ssid_len), onemesh_bss ? "" : "un");
++					/* Update tpie */
++					ssid->onemesh_support = onemesh_bss;
++					os_memcpy(ssid->onemesh_tpie, tpie, sizeof(ssid->onemesh_tpie));
++					wpa_dbg(wpa_s, MSG_DEBUG, "update tpie");
++					return bss;
++				}
++			}
++
++			if (rssi_max < bss->level) {
++				rssi_max = bss->level;
++				*selected_ssid = ssid;
++				select_bss = bss;
++				wpa_dbg(wpa_s, MSG_DEBUG, "find BSS "MACSTR" ssid=%s, rssi=%d",
++					MAC2STR(bss->bssid), wpa_ssid_txt(bss->ssid, bss->ssid_len), bss->level);
++				/* Update tpie */
++				if (tpie) {
++					ssid->onemesh_support = onemesh_bss;
++					os_memcpy(ssid->onemesh_tpie, tpie, sizeof(ssid->onemesh_tpie));
++					wpa_dbg(wpa_s, MSG_DEBUG, "find tpie and update");
++				}
++				else {
++					ssid->onemesh_support = 0;
++					os_memset(ssid->onemesh_tpie, 0, sizeof(ssid->onemesh_tpie));
++					wpa_dbg(wpa_s, MSG_DEBUG, "not find tpie");
++				}
++			}
++		}
++		else {
++			*selected_ssid = ssid;
++			wpa_dbg(wpa_s, MSG_DEBUG, "selected %sBSS "MACSTR" ssid='%s'",
++					bss == wpa_s->current_bss ? "current ": "",
++					MAC2STR(bss->bssid),
++					wpa_ssid_txt(bss->ssid, bss->ssid_len));
++			return bss;
++		}
+ 	}
+ 
+-	return NULL;
++	return select_bss;
+ }
+ 
+ 
+@@ -2635,19 +2720,40 @@ static void multi_ap_process_assoc_resp(struct wpa_supplicant *wpa_s,
+ 	if (!ies ||
+ 	    ieee802_11_parse_elems(ies, ies_len, &elems, 1) == ParseFailed ||
+ 	    !elems.multi_ap || elems.multi_ap_len < 7)
++	{
++		wpa_printf(MSG_INFO,
++			   "multi_ap_process_assoc_resp : no multi_ap ie");
++		if (wpa_s->current_ssid)
++		{
++			wpa_s->current_ssid->easymesh_support = 0;
++		}
+ 		return;
++	}
+ 
+ 	pos = elems.multi_ap + 4;
+ 	len = elems.multi_ap_len - 4;
+ 
+ 	map_sub_elem = get_ie(pos, len, MULTI_AP_SUB_ELEM_TYPE);
+ 	if (!map_sub_elem || map_sub_elem[1] < 1)
++	{
++		wpa_printf(MSG_INFO,
++			   "multi_ap_process_assoc_resp : get map_sub_elem ie fail");
++		if (wpa_s->current_ssid)
++		{
++			wpa_s->current_ssid->easymesh_support = 0;
++		}
+ 		return;
++	}
+ 
+ 	wpa_s->multi_ap_backhaul = !!(map_sub_elem[2] & MULTI_AP_BACKHAUL_BSS);
+ 	wpa_s->multi_ap_fronthaul = !!(map_sub_elem[2] &
+ 				       MULTI_AP_FRONTHAUL_BSS);
+ 	wpa_s->multi_ap_ie = 1;
++	wpa_printf(MSG_INFO, "multi_ap_process_assoc_resp : easymesh_support = 1");
++	if (wpa_s->current_ssid)
++	{
++		wpa_s->current_ssid->easymesh_support = 1;
++	}
+ }
+ 
+ 
+@@ -3406,7 +3512,8 @@ static void wpa_supplicant_event_assoc(struct wpa_supplicant *wpa_s,
+ 	    data && wpa_supplicant_use_own_rsne_params(wpa_s, data) < 0)
+ 		return;
+ 
+-	multi_ap_set_4addr_mode(wpa_s);
++	/* 4addr mode is under the control of driver
++	multi_ap_set_4addr_mode(wpa_s); */
+ 
+ 	if (wpa_s->conf->ap_scan == 1 &&
+ 	    wpa_s->drv_flags & WPA_DRIVER_FLAGS_BSS_SELECTION) {
+diff --git a/wpa_supplicant/wpa_cli.c b/wpa_supplicant/wpa_cli.c
+old mode 100644
+new mode 100755
+index b196246..3540e11
+--- a/wpa_supplicant/wpa_cli.c
++++ b/wpa_supplicant/wpa_cli.c
+@@ -663,6 +663,25 @@ static int wpa_cli_cmd_ap_scan(struct wpa_ctrl *ctrl, int argc, char *argv[])
+ 	return wpa_cli_cmd(ctrl, "AP_SCAN", 1, argc, argv);
+ }
+ 
++static int wpa_cli_cmd_tp_mesh_enable(struct wpa_ctrl *ctrl, int argc, char *argv[])
++{
++	return wpa_cli_cmd(ctrl, "TP_MESH_ENABLE", 0, argc, argv);
++}
++
++static int wpa_cli_cmd_node_id(struct wpa_ctrl *ctrl, int argc, char *argv[])
++{
++	return wpa_cli_cmd(ctrl, "NODE_ID", 0, argc, argv);
++}
++
++static int wpa_cli_cmd_rootap_tpie_get(struct wpa_ctrl *ctrl, int argc, char *argv[])
++{
++	return wpa_cli_cmd(ctrl, "ROOTAP_TPIE_GET", 0, argc, argv);
++}
++
++static int wpa_cli_cmd_easymesh_support(struct wpa_ctrl *ctrl, int argc, char *argv[])
++{
++	return wpa_cli_cmd(ctrl, "EASYMESH_SUPPORT", 0, argc, argv);
++}
+ 
+ static int wpa_cli_cmd_scan_interval(struct wpa_ctrl *ctrl, int argc,
+ 				     char *argv[])
+@@ -3552,6 +3571,18 @@ static const struct wpa_cli_cmd wpa_cli_commands[] = {
+ 	{ "ap_scan", wpa_cli_cmd_ap_scan, NULL,
+ 	  cli_cmd_flag_none,
+ 	  "<value> = set ap_scan parameter" },
++	{ "tp_mesh_enable", wpa_cli_cmd_tp_mesh_enable, NULL,
++	  cli_cmd_flag_none,
++	  "<value> = set tp_mesh_enable parameter" },
++	{ "node_id", wpa_cli_cmd_node_id, NULL,
++	  cli_cmd_flag_none,
++	  "<value> = set node_id parameter" },
++	{ "rootap_tpie_get", wpa_cli_cmd_rootap_tpie_get, NULL,
++	  cli_cmd_flag_none,
++	  "<value> = get rootap_tpie parameter" },
++	{ "easymesh_support", wpa_cli_cmd_easymesh_support, NULL,
++	  cli_cmd_flag_none,
++	  "<value> = get easymesh_support parameter" },
+ 	{ "scan_interval", wpa_cli_cmd_scan_interval, NULL,
+ 	  cli_cmd_flag_none,
+ 	  "<value> = set scan_interval parameter (in seconds)" },
+diff --git a/wpa_supplicant/wpa_supplicant.c b/wpa_supplicant/wpa_supplicant.c
+old mode 100644
+new mode 100755
+index 9ea1db5..330ff47
+--- a/wpa_supplicant/wpa_supplicant.c
++++ b/wpa_supplicant/wpa_supplicant.c
+@@ -1235,6 +1235,14 @@ int wpa_supplicant_reload_configuration(struct wpa_supplicant *wpa_s)
+ 		wpa_s->ctrl_iface = NULL;
+ 	}
+ 
++	/* change tp_mesh_enable */
++	if (conf->tp_mesh_enable != 0) {
++		wpa_s->tp_mesh_enable = 1;
++	}
++	else {
++		wpa_s->tp_mesh_enable = 0;
++	}
++
+ 	eapol_sm_invalidate_cached_session(wpa_s->eapol);
+ 	if (wpa_s->current_ssid) {
+ 		if (wpa_s->wpa_state >= WPA_AUTHENTICATING)
+@@ -6717,6 +6725,15 @@ static int wpa_supplicant_init_iface(struct wpa_supplicant *wpa_s,
+ 				   "configuration '%s'.", wpa_s->confname);
+ 			return -1;
+ 		}
++
++		if (wpa_s->conf->tp_mesh_enable != 0) {
++			wpa_s->tp_mesh_enable = 1;
++		}
++		else {
++			wpa_s->tp_mesh_enable = 0;
++		}
++		wpa_printf(MSG_ERROR, "wpa_supplicant_init_iface wpa_s->tp_mesh_enable = %d", wpa_s->tp_mesh_enable);
++
+ 		wpa_s->confanother = os_rel2abs_path(iface->confanother);
+ 		if (wpa_s->confanother &&
+ 		    !wpa_config_read(wpa_s->confanother, wpa_s->conf)) {
+diff --git a/wpa_supplicant/wpa_supplicant_i.h b/wpa_supplicant/wpa_supplicant_i.h
+old mode 100644
+new mode 100755
+index b8d1773..b8c3260
+--- a/wpa_supplicant/wpa_supplicant_i.h
++++ b/wpa_supplicant/wpa_supplicant_i.h
+@@ -1498,6 +1498,9 @@ struct wpa_supplicant {
+ 	size_t dpp_last_ssid_len;
+ 	bool dpp_conf_backup_received;
+ 	bool dpp_pkex_wait_auth_req;
++	u8 tp_mesh_enable;
++	u8 is_conn_specific_nodeid;
++	u16 node_id;
+ #ifdef CONFIG_DPP2
+ 	struct dpp_pfs *dpp_pfs;
+ 	int dpp_pfs_fallback;
+diff --git a/wpa_supplicant/wps_supplicant.c b/wpa_supplicant/wps_supplicant.c
+old mode 100644
+new mode 100755
+index cecc863..3b2464e
+--- a/wpa_supplicant/wps_supplicant.c
++++ b/wpa_supplicant/wps_supplicant.c
+@@ -474,6 +474,11 @@ static int wpa_supplicant_wps_cred(void *ctx,
+ 		ssid = wpa_config_add_network(wpa_s->conf);
+ 		if (ssid == NULL)
+ 			return -1;
++		/*
++		 * Each credential should be marked as supporting Multi-AP.
++		 * TODO: multi_ap_backhaul_sta should be 0 if users disable MESH.
++		 */
++		ssid->multi_ap_backhaul_sta = 1;
+ 		if (wpa_s->current_ssid) {
+ 			/*
+ 			 * Should the GO issue multiple credentials for some
+@@ -630,6 +635,10 @@ static int wpa_supplicant_wps_cred(void *ctx,
+ 
+ 	wpas_wps_remove_dup_network(wpa_s, ssid);
+ 
++	if (ssid->multi_ap_backhaul_sta) {
++		ssid->scan_ssid = 1;
++	}
++
+ #ifndef CONFIG_NO_CONFIG_WRITE
+ 	if (wpa_s->conf->update_config &&
+ 	    wpa_config_write(wpa_s->confname, wpa_s->conf)) {

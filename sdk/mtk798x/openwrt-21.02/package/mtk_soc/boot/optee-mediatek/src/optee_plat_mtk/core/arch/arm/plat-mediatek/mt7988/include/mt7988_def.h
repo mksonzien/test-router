@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: BSD-2-Clause
+/*
+ * Copyright (C) 2023, MediaTek Inc. All rights reserved.
+ */
+
+#ifndef MT7988_DEF_H
+#define MT7988_DEF_H
+
+#define GIC_BASE		0x0C000000
+#define GICC_OFFSET		0x00000
+#define GICD_OFFSET		0x00000
+
+#define UART0_BASE		0x11000000
+#define UART1_BASE		0x11000100
+#define UART2_BASE		0x11000200
+
+#define CONSOLE_UART_BASE	UART0_BASE
+#define CONSOLE_BAUDRATE	115200
+#define CONSOLE_UART_CLK_IN_HZ	40000000
+
+#define EFUSE_BASE		0x11f50000
+#define EFUSE_REG_SIZE		0x2000
+
+#define TRNG_BASE		0x1020f000
+#define TRNG_REG_SIZE		0x1000
+
+#define INFRACFG_AO_BASE	0x10001000
+#define INFRACFG_AO_REG_SIZE	0x1000
+
+#define MTK_HUK_HUID_LEN	U(16)
+
+#endif /* MT7988_DEF_H */

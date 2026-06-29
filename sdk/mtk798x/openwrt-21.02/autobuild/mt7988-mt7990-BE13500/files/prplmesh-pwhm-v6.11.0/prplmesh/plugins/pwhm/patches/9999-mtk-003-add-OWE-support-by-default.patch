@@ -1,0 +1,12 @@
+Index: pwhm-v4.18.4/src/Plugin/wifiGen_rad.c
+===================================================================
+--- pwhm-v4.18.4.orig/src/Plugin/wifiGen_rad.c
++++ pwhm-v4.18.4/src/Plugin/wifiGen_rad.c
+@@ -234,6 +234,7 @@ static void s_initialiseCapabilities(T_R
+             if(pWiphyInfo->suppFeatures.scanDwell) {
+                 wld_rad_addSuppDrvCap(pRad, pBand->freqBand, "SCAN_DWELL");
+             }
++            wld_rad_addSuppDrvCap(pRad, pBand->freqBand, "OWE");
+             SAH_TRACEZ_INFO(ME, "%s: Caps[%s]={%s}", pRad->Name, swl_freqBand_str[pBand->freqBand], wld_rad_getSuppDrvCaps(pRad, pBand->freqBand));
+             if((pRad->channel == 0) && (wld_rad_getFreqBand(pRad) == pBand->freqBand)) {
+                 swl_chanspec_t chanSpec = SWL_CHANSPEC_EMPTY;

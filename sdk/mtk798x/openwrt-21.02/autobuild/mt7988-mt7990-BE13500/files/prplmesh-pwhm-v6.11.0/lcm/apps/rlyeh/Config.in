@@ -1,0 +1,24 @@
+config PACKAGE_rlyeh
+    tristate
+    select SAH_SERVICES_RLYEH
+
+if PACKAGE_rlyeh
+
+menu "Select rlyeh build options"
+    depends on PACKAGE_rlyeh
+
+config SAH_SERVICES_RLYEH
+    bool "Build Rlyeh"
+    default y
+
+config SAH_SERVICES_RLYEH_LCM_STORAGE_LOCATION
+    string "Prefix used to determine the location where the LCM data is stored."
+    default "/usr/share"
+
+config SAH_SERVICES_RLYEH_ORDER
+    int "Rlyeh plugin start up order"
+    default 90
+
+endmenu
+
+endif

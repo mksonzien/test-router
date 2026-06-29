@@ -1,0 +1,308 @@
+diff -Naur hostapd-2022-07-29-b704dc72.orig/hostapd/ctrl_iface.c hostapd-2022-07-29-b704dc72/hostapd/ctrl_iface.c
+--- hostapd-2022-07-29-b704dc72.orig/hostapd/ctrl_iface.c	2022-10-29 23:43:06.659586662 -0700
++++ hostapd-2022-07-29-b704dc72/hostapd/ctrl_iface.c	2022-10-29 23:48:36.208142063 -0700
+@@ -581,6 +581,32 @@
+ }
+ 
+ 
++static int hostapd_ctrl_iface_pin_lock_status(struct hostapd_data *hapd,
++					     char *buf, size_t buflen)
++{
++	int ret;
++	char *pos, *end;
++	pos = buf;
++	end = buf + buflen;
++
++	if (!hapd->conf->ap_setup_locked &&
++		hapd->ap_pin_failures_consecutive >= 10)
++	{
++		ret = os_snprintf(pos, end - pos, "LockDown: Lock\n");
++		if (ret < 0 || ret >= end - pos)
++			return pos - buf;
++	}
++	else
++	{
++		ret = os_snprintf(pos, end - pos, "LockDown: Unlock\n");
++		if (ret < 0 || ret >= end - pos)
++			return pos - buf;
++	}
++	pos += ret;
++	return pos - buf;
++}
++
++
+ static const char * pbc_status_str(enum pbc_status status)
+ {
+ 	switch (status) {
+@@ -597,6 +623,19 @@
+ 	}
+ }
+ 
++static const char * pin_status_str(enum pin_status status)
++{
++	switch (status) {
++	case WPS_PIN_STATUS_DISABLE:
++			return "Disabled";
++	case WPS_PIN_STATUS_ACTIVE:
++			return "Active";
++	case WPS_PIN_STATUS_TIMEOUT:
++			return "Timed-out";
++	default:
++			return "Unknown";
++	}
++}
+ 
+ static int hostapd_ctrl_iface_wps_get_status(struct hostapd_data *hapd,
+ 					     char *buf, size_t buflen)
+@@ -614,6 +653,12 @@
+ 		return pos - buf;
+ 	pos += ret;
+ 
++	ret = os_snprintf(pos, end - pos, "PIN Status: %s\n",
++			pin_status_str(hapd->wps_stats.pin_status));
++	if (ret < 0 || ret >= end - pos)
++		return pos - buf;
++	pos += ret;
++
+ 	ret = os_snprintf(pos, end - pos, "Last WPS result: %s\n",
+ 			  (hapd->wps_stats.status == WPS_STATUS_SUCCESS ?
+ 			   "Success":
+@@ -3350,6 +3395,9 @@
+ 	} else if (os_strncmp(buf, "WPS_CONFIG ", 11) == 0) {
+ 		if (hostapd_ctrl_iface_wps_config(hapd, buf + 11) < 0)
+ 			reply_len = -1;
++	} else if (os_strncmp(buf, "PIN_LOCK_STATUS", 15) == 0) {
++		reply_len = hostapd_ctrl_iface_pin_lock_status(hapd, reply,
++		reply_size);
+ 	} else if (os_strncmp(buf, "WPS_GET_STATUS", 13) == 0) {
+ 		reply_len = hostapd_ctrl_iface_wps_get_status(hapd, reply,
+ 							      reply_size);
+diff -Naur hostapd-2022-07-29-b704dc72.orig/hostapd/hostapd_cli.c hostapd-2022-07-29-b704dc72/hostapd/hostapd_cli.c
+--- hostapd-2022-07-29-b704dc72.orig/hostapd/hostapd_cli.c	2022-10-29 23:43:06.659586662 -0700
++++ hostapd-2022-07-29-b704dc72/hostapd/hostapd_cli.c	2022-10-29 23:44:06.061865858 -0700
+@@ -592,6 +592,12 @@
+ }
+ 
+ 
++static int hostapd_cli_cmd_pin_lock_status(struct wpa_ctrl *ctrl, int argc,
++ 					char *argv[])
++{
++	return wpa_ctrl_command(ctrl, "PIN_LOCK_STATUS");
++}
++
+ static int hostapd_cli_cmd_wps_get_status(struct wpa_ctrl *ctrl, int argc,
+ 					  char *argv[])
+ {
+@@ -1601,6 +1607,8 @@
+ 	  "<cmd> [params..] = enable/disable AP PIN" },
+ 	{ "wps_config", hostapd_cli_cmd_wps_config, NULL,
+ 	  "<SSID> <auth> <encr> <key> = configure AP" },
++	{ "pin_lock_status", hostapd_cli_cmd_pin_lock_status, NULL,
++	  "= get pin lock status" },
+ 	{ "wps_get_status", hostapd_cli_cmd_wps_get_status, NULL,
+ 	  "= show current WPS status" },
+ 	{ "disassoc_imminent", hostapd_cli_cmd_disassoc_imminent, NULL,
+
+diff -Naur hostapd-2022-07-29-b704dc72.orig/src/ap/hostapd.h hostapd-2022-07-29-b704dc72/src/ap/hostapd.h
+--- hostapd-2022-07-29-b704dc72.orig/src/ap/hostapd.h	2022-10-28 05:42:30.710548948 -0700
++++ hostapd-2022-07-29-b704dc72/src/ap/hostapd.h	2022-10-29 20:59:46.084905809 -0700
+@@ -115,8 +115,9 @@
+ };
+ 
+ enum wps_status {
++	WPS_STATUS_NONE = 0,
+ 	WPS_STATUS_SUCCESS = 1,
+-	WPS_STATUS_FAILURE
++	WPS_STATUS_FAILURE = 2
+ };
+ 
+ enum pbc_status {
+@@ -126,10 +127,17 @@
+ 	WPS_PBC_STATUS_OVERLAP
+ };
+ 
++enum pin_status {
++	WPS_PIN_STATUS_DISABLE,
++	WPS_PIN_STATUS_ACTIVE,
++	WPS_PIN_STATUS_TIMEOUT,
++};
++
+ struct wps_stat {
+ 	enum wps_status status;
+ 	enum wps_error_indication failure_reason;
+ 	enum pbc_status pbc_status;
++	enum pin_status pin_status;
+ 	u8 peer_addr[ETH_ALEN];
+ };
+ 
+diff -Naur hostapd-2022-07-29-b704dc72.orig/src/ap/wps_hostapd.c hostapd-2022-07-29-b704dc72/src/ap/wps_hostapd.c
+--- hostapd-2022-07-29-b704dc72.orig/src/ap/wps_hostapd.c	2022-10-28 05:42:30.706548968 -0700
++++ hostapd-2022-07-29-b704dc72/src/ap/wps_hostapd.c	2022-10-29 20:58:36.869330980 -0700
+@@ -26,6 +26,7 @@
+ #include "beacon.h"
+ #include "sta_info.h"
+ #include "wps_hostapd.h"
++#include "wps/wps_i.h"
+ 
+ 
+ #ifdef CONFIG_WPS_UPNP
+@@ -833,6 +834,7 @@
+ {
+ 	/* Update WPS PBC Status:PBC Timeout */
+ 	hapd->wps_stats.pbc_status = WPS_PBC_STATUS_TIMEOUT;
++	hapd->wps_stats.status = WPS_STATUS_NONE;
+ }
+ 
+ 
+@@ -840,6 +842,7 @@
+ {
+ 	/* Update WPS PBC status - Active */
+ 	hapd->wps_stats.pbc_status = WPS_PBC_STATUS_ACTIVE;
++	hapd->wps_stats.status = WPS_STATUS_NONE;
+ }
+ 
+ 
+@@ -850,6 +853,26 @@
+ }
+ 
+ 
++static void hostapd_wps_event_pin_timeout(struct hostapd_data *hapd)
++{
++	/* Update WPS PIN Status:PIN Timeout */
++	hapd->wps_stats.pin_status = WPS_PIN_STATUS_TIMEOUT;
++	hapd->wps_stats.status = WPS_STATUS_NONE;
++}
++
++static void hostapd_wps_event_pin_active(struct hostapd_data *hapd)
++{
++	/* Update WPS PIN status - Active */
++	hapd->wps_stats.pin_status = WPS_PIN_STATUS_ACTIVE;
++	hapd->wps_stats.status = WPS_STATUS_NONE;
++}
++
++static void hostapd_wps_event_pin_disable(struct hostapd_data *hapd)
++{
++	/* Update WPS PIN status - Active */
++	hapd->wps_stats.pin_status = WPS_PIN_STATUS_DISABLE;
++}
++
+ static void hostapd_wps_event_success(struct hostapd_data *hapd,
+ 				      struct wps_event_success *success)
+ {
+@@ -918,6 +941,18 @@
+ 		hostapd_wps_event_pbc_disable(hapd);
+ 		wpa_msg(hapd->msg_ctx, MSG_INFO, WPS_EVENT_DISABLE);
+ 		break;
++	case WPS_EV_PIN_ACTIVE:
++		hostapd_wps_event_pin_active(hapd);
++		wpa_msg(hapd->msg_ctx, MSG_INFO, WPS_EVENT_ACTIVE);
++		break;
++	case WPS_EV_PIN_DISABLE:
++		hostapd_wps_event_pin_disable(hapd);
++		wpa_msg(hapd->msg_ctx, MSG_INFO, WPS_EVENT_DISABLE);
++		break;
++	case WPS_EV_PIN_TIMEOUT:
++		hostapd_wps_event_pin_timeout(hapd);
++		wpa_msg(hapd->msg_ctx, MSG_INFO, WPS_EVENT_TIMEOUT);
++		break;
+ 	case WPS_EV_ER_AP_ADD:
+ 		break;
+ 	case WPS_EV_ER_AP_REMOVE:
+diff -Naur hostapd-2022-07-29-b704dc72.orig/src/wps/wps_common.c hostapd-2022-07-29-b704dc72/src/wps/wps_common.c
+--- hostapd-2022-07-29-b704dc72.orig/src/wps/wps_common.c	2022-10-28 05:42:30.814548424 -0700
++++ hostapd-2022-07-29-b704dc72/src/wps/wps_common.c	2022-10-29 20:54:28.603660790 -0700
+@@ -350,6 +350,29 @@
+ 	wps->event_cb(wps->cb_ctx, WPS_EV_PBC_DISABLE, NULL);
+ }
+ 
++void wps_pin_active_event(struct wps_context *wps)
++{
++	if (wps->event_cb == NULL)
++		return;
++
++	wps->event_cb(wps->cb_ctx, WPS_EV_PIN_ACTIVE, NULL);
++}
++
++void wps_pin_disable_event(struct wps_context *wps)
++{
++	if (wps->event_cb == NULL)
++		return;
++
++	wps->event_cb(wps->cb_ctx, WPS_EV_PIN_DISABLE, NULL);
++}
++
++void wps_pin_timeout_event(struct wps_context *wps)
++{
++	if (wps->event_cb == NULL)
++		return;
++
++	wps->event_cb(wps->cb_ctx, WPS_EV_PIN_TIMEOUT, NULL);
++}
+ 
+ #ifdef CONFIG_WPS_OOB
+ 
+diff -Naur hostapd-2022-07-29-b704dc72.orig/src/wps/wps.h hostapd-2022-07-29-b704dc72/src/wps/wps.h
+--- hostapd-2022-07-29-b704dc72.orig/src/wps/wps.h	2022-10-28 05:42:30.814548424 -0700
++++ hostapd-2022-07-29-b704dc72/src/wps/wps.h	2022-10-29 20:55:00.297637775 -0700
+@@ -485,6 +485,21 @@
+ 	WPS_EV_PBC_DISABLE,
+ 
+ 	/**
++	 * WPS_EV_PIN_ACTIVE - PIN num was activated
++	 */
++	WPS_EV_PIN_ACTIVE,
++
++	/**
++	 * WPS_EV_PIN_DISABLE - PIN num was disabled
++	 */
++	WPS_EV_PIN_DISABLE,
++
++	/**
++	 * WPS_EV_PIN_TIMEOUT - PIN num was timeouted
++	 */
++	WPS_EV_PIN_TIMEOUT,
++
++	/**
+ 	 * WPS_EV_ER_AP_ADD - ER: AP added
+ 	 */
+ 	WPS_EV_ER_AP_ADD,
+diff -Naur hostapd-2022-07-29-b704dc72.orig/src/wps/wps_i.h hostapd-2022-07-29-b704dc72/src/wps/wps_i.h
+--- hostapd-2022-07-29-b704dc72.orig/src/wps/wps_i.h	2022-10-28 05:42:30.814548424 -0700
++++ hostapd-2022-07-29-b704dc72/src/wps/wps_i.h	2022-10-29 20:53:35.325295189 -0700
+@@ -147,6 +147,9 @@
+ void wps_pbc_timeout_event(struct wps_context *wps);
+ void wps_pbc_active_event(struct wps_context *wps);
+ void wps_pbc_disable_event(struct wps_context *wps);
++void wps_pin_timeout_event(struct wps_context *wps);
++void wps_pin_active_event(struct wps_context *wps);
++void wps_pin_disable_event(struct wps_context *wps);
+ 
+ struct wpabuf * wps_build_wsc_ack(struct wps_data *wps);
+ struct wpabuf * wps_build_wsc_nack(struct wps_data *wps);
+diff -Naur hostapd-2022-07-29-b704dc72.orig/src/wps/wps_registrar.c hostapd-2022-07-29-b704dc72/src/wps/wps_registrar.c
+--- hostapd-2022-07-29-b704dc72.orig/src/wps/wps_registrar.c	2022-10-28 05:45:39.564680595 -0700
++++ hostapd-2022-07-29-b704dc72/src/wps/wps_registrar.c	2022-10-28 05:33:24.564484796 -0700
+@@ -836,6 +836,7 @@
+ 	eloop_register_timeout(WPS_PBC_WALK_TIME, 0,
+ 			       wps_registrar_set_selected_timeout,
+ 			       reg, NULL);
++	wps_pin_active_event(reg->wps);
+ 
+ 	return 0;
+ }
+@@ -1093,6 +1094,7 @@
+ 	eloop_cancel_timeout(wps_registrar_set_selected_timeout, reg, NULL);
+ 	reg->selected_registrar = 0;
+ 	wps_registrar_selected_registrar_changed(reg, 0);
++	wps_pin_disable_event(reg->wps);
+ }
+ 
+ 
+@@ -3518,6 +3520,7 @@
+ 	reg->pbc = 0;
+ 	wps_registrar_expire_pins(reg);
+ 	wps_registrar_selected_registrar_changed(reg, 0);
++	wps_pin_timeout_event(reg->wps);
+ }
+ 
+ 

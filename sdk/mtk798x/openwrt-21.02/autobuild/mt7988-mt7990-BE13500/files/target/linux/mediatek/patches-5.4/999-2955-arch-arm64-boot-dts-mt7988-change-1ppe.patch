@@ -1,0 +1,294 @@
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts
+index 8ebcbaf..7929ead 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts
+@@ -564,7 +564,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts
+index 5a12bf9..c08e827 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts
+@@ -350,7 +350,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts
+index f175a27..a4d469b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts
+@@ -341,7 +341,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sfp-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sfp-spim-nand.dts
+index 54e2cf0..3599e10 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sfp-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sfp-spim-nand.dts
+@@ -483,7 +483,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts
+index a4a61d6..600c68b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts
+@@ -376,6 +376,5 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts
+index 2404a40..d1232d2 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts
+@@ -559,7 +559,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts
+index 2624584..0be33ce 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts
+@@ -559,7 +559,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts
+index a22af29..bea45d4 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts
+@@ -368,7 +368,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-e2p5g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-e2p5g-spim-nand.dts
+index dc27135..20cfffa 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-e2p5g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-e2p5g-spim-nand.dts
+@@ -466,6 +466,5 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts
+index e88bc4f..d170a56 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts
+@@ -429,6 +429,5 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-sfp-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-sfp-spim-nand.dts
+index d6da110..b7d8518 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-sfp-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-sfp-spim-nand.dts
+@@ -375,7 +375,6 @@
+ 	mtketh-lan = "eth0";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts
+index daac5d7..430aa10 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts
+@@ -380,7 +380,6 @@
+ 	mtketh-lan = "eth0";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts
+index 5ea962f..7e5c6c8 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts
+@@ -412,7 +412,6 @@
+ 	mtketh-lan = "eth0";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts
+index f13573c..1889e3c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts
+@@ -360,7 +360,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts
+index 858c3e0..14245e4 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts
+@@ -351,7 +351,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sfp-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sfp-spim-nand.dts
+index a6f3257..e6d8fc5 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sfp-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sfp-spim-nand.dts
+@@ -473,6 +473,5 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts
+index f7c2338..87b0675 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts
+@@ -386,6 +386,5 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts
+index e4b03bf..7594820 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts
+@@ -539,7 +539,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts
+index d4f96c8..aba90b0 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts
+@@ -539,7 +539,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts
+index effcfd8..7a6106c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts
+@@ -378,7 +378,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts
+index 508ee7b..23b9dea 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts
+@@ -360,7 +360,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth1";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts
+index a3bde2e..e442468 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts
+@@ -539,7 +539,6 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth1";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-e2p5g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-e2p5g-spim-nand.dts
+index 7fdec3f..c234b55 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-e2p5g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-e2p5g-spim-nand.dts
+@@ -455,6 +455,5 @@
+ 	mtketh-lan = "lan";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-sfp-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-sfp-spim-nand.dts
+index 2ed715c..35cf93d 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-sfp-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-sfp-spim-nand.dts
+@@ -371,7 +371,6 @@
+ 	mtketh-lan = "eth0";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts
+index ac3da71..649efb7 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts
+@@ -409,7 +409,6 @@
+ 	mtketh-lan = "eth0";
+ 	mtketh-lan2 = "eth2";
+ 	mtketh-max-gmac = <3>;
+-	mtketh-ppe-num = <3>;
+ 	status = "okay";
+ };
+ 

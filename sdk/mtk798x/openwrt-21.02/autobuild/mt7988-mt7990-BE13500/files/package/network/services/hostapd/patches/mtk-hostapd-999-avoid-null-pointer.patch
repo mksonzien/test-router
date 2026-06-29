@@ -1,0 +1,11 @@
+--- a/src/ap/ubus.c
++++ b/src/ap/ubus.c
+@@ -2038,6 +2038,8 @@ void hostapd_ubus_notify_radar_detected(struct hostapd_iface *iface, int frequen
+ 
+ 	for (i = 0; i < iface->num_bss; i++) {
+ 		hapd = iface->bss[i];
++		if (!hapd->ubus.obj.has_subscribers)
++			continue;
+ 		ubus_notify(ctx, &hapd->ubus.obj, "radar-detected", b.head, -1);
+ 	}
+ }

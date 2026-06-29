@@ -1,0 +1,48 @@
+diff --git a/include/swl/swl_security.h b/include/swl/swl_security.h
+index 14ec597..3a85360 100644
+--- a/include/swl/swl_security.h
++++ b/include/swl/swl_security.h
+@@ -204,6 +204,7 @@ swl_security_mfpMode_e swl_security_getTargetMfpMode(swl_security_apMode_e secur
+ 
+ bool swl_security_staMatchesAp(swl_security_conMode_m supportedModes, swl_security_apMode_e apMode);
+ 
++swl_rc_ne swl_security_get_encryptMode(swl_security_encMode_e* pSecEncryptMode, swl_80211_cipher_m* cipherSuiteParams);
+ swl_rc_ne swl_security_getMode(swl_security_apMode_e* pSecModeEnabled, swl_80211_cipher_m* cipherSuiteParams, swl_80211_akm_m* akmSuiteParams);
+ bool swl_security_isApModeWEP(swl_security_apMode_e mode);
+ bool swl_security_isApModeWPAPersonal(swl_security_apMode_e mode);
+diff --git a/src/swl_genericFrameParser.c b/src/swl_genericFrameParser.c
+index af3d1a7..14d98d7 100644
+--- a/src/swl_genericFrameParser.c
++++ b/src/swl_genericFrameParser.c
+@@ -831,6 +831,7 @@ static void s_parseRsn(swl_wirelessDevice_infoElements_t* pWirelessDevIE, swl_pa
+ 
+     /* Get Security mods */
+     swl_security_getMode(&pWirelessDevIE->secModeEnabled, &cipherSuiteParams, &akmSuiteParams);
++    swl_security_get_encryptMode(&pWirelessDevIE->encryptMode, &cipherSuiteParams);
+ 
+ }
+ 
+diff --git a/src/swl_security.c b/src/swl_security.c
+index df25d6e..eadc3e6 100644
+--- a/src/swl_security.c
++++ b/src/swl_security.c
+@@ -348,6 +348,19 @@ bool swl_security_staMatchesAp(swl_security_conMode_m supportedModes, swl_securi
+     return (supportedModes & apModes) != 0;
+ }
+ 
++swl_rc_ne swl_security_get_encryptMode(swl_security_encMode_e* pSecEncryptMode, swl_80211_cipher_m* cipherSuiteParams ){
++
++    ASSERT_NOT_NULL(pSecEncryptMode, SWL_RC_INVALID_PARAM, ME, "NULL");
++    ASSERT_NOT_NULL(cipherSuiteParams, SWL_RC_INVALID_PARAM, ME, "NULL");
++    swl_rc_ne rc = SWL_RC_OK;
++        if(*cipherSuiteParams & M_SWL_80211_CIPHER_CCMP) {
++            *pSecEncryptMode = SWL_SECURITY_ENCMODE_AES;
++        }
++    SAH_TRACEZ_ERROR(ME, "Encrypt mode enabled: %d", *pSecEncryptMode);
++
++    return rc;
++}
++
+ swl_rc_ne swl_security_getMode(swl_security_apMode_e* pSecModeEnabled, swl_80211_cipher_m* cipherSuiteParams, swl_80211_akm_m* akmSuiteParams) {
+     ASSERT_NOT_NULL(pSecModeEnabled, SWL_RC_INVALID_PARAM, ME, "NULL");
+     ASSERT_NOT_NULL(cipherSuiteParams, SWL_RC_INVALID_PARAM, ME, "NULL");

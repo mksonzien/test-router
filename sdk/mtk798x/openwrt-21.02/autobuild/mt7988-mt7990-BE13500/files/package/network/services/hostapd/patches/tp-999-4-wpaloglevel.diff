@@ -1,0 +1,88 @@
+diff -Nuar a/wpa_supplicant/ctrl_iface.c b/wpa_supplicant/ctrl_iface.c
+--- a/wpa_supplicant/ctrl_iface.c	2024-10-15 16:16:33.834516346 +0800
++++ b/wpa_supplicant/ctrl_iface.c	2024-10-15 16:49:13.646272072 +0800
+@@ -2657,6 +2657,49 @@
+ 	return 3;
+ }
+ 
++extern char *last_path;
++static int wpa_supplicant_ctrl_iface_log_file(struct wpa_supplicant *wpa_s, char *cmd,
++				  char *buf, size_t buflen)
++{
++  char *pos, *end;
++  int ret;
++  char *tmp_path = NULL;
++
++  /* cmd: "LOG_FILE [<level>]" */
++  if (*cmd == '\0') {
++	  pos = buf;
++	  end = buf + buflen;
++	  ret = os_snprintf(pos, end - pos, "Current level: %s\n"
++				"path:%s\n",
++				debug_level_str(wpa_debug_level),
++				last_path?last_path:"NONE");
++	  if (os_snprintf_error(end - pos, ret))
++		  ret = 0;
++
++	  return ret;
++  }
++
++  while (*cmd == ' ')
++	  cmd++;
++
++  if (os_strlen(cmd)) {
++	  tmp_path = os_strdup(cmd);
++	  if (!tmp_path)
++		  return -1;
++
++	  wpa_debug_close_file();
++	  
++	  if (os_strcmp("NULL", cmd) != 0) {
++		  /* Save our path to enable re-open */
++		  wpa_debug_open_file(tmp_path);
++	  }
++	  os_free(tmp_path);
++	  
++  }
++  
++  os_memcpy(buf, "OK\n", 3);
++  return 3;
++}
+ 
+ static int wpa_supplicant_ctrl_iface_log_level(struct wpa_supplicant *wpa_s,
+ 					       char *cmd, char *buf,
+@@ -12231,6 +12274,9 @@
+ 		/* deprecated backwards compatibility alias for BSSID_IGNORE */
+ 		reply_len = wpa_supplicant_ctrl_iface_bssid_ignore(
+ 			wpa_s, buf + 9, reply, reply_size);
++	} else if (os_strncmp(buf, "LOG_FILE", 8) == 0) {
++		reply_len = wpa_supplicant_ctrl_iface_log_file(
++			wpa_s, buf + 8, reply, reply_size);
+ 	} else if (os_strncmp(buf, "LOG_LEVEL", 9) == 0) {
+ 		reply_len = wpa_supplicant_ctrl_iface_log_level(
+ 			wpa_s, buf + 9, reply, reply_size);
+diff -Nuar a/wpa_supplicant/wpa_cli.c b/wpa_supplicant/wpa_cli.c
+--- a/wpa_supplicant/wpa_cli.c	2024-10-15 16:16:33.842516522 +0800
++++ b/wpa_supplicant/wpa_cli.c	2024-10-15 16:42:55.648643766 +0800
+@@ -1326,6 +1326,12 @@
+ }
+ 
+ 
++static int wpa_cli_cmd_log_file(struct wpa_ctrl *ctrl, int argc, char *argv[])
++{
++	return wpa_cli_cmd(ctrl, "LOG_FILE", 0, argc, argv);
++}
++
++
+ static int wpa_cli_cmd_log_level(struct wpa_ctrl *ctrl, int argc, char *argv[])
+ {
+ 	return wpa_cli_cmd(ctrl, "LOG_LEVEL", 0, argc, argv);
+@@ -3476,6 +3482,8 @@
+ 	  wpa_cli_cmd_bssid_ignore, wpa_cli_complete_bss,
+ 	  cli_cmd_flag_none,
+ 	  "= deprecated alias for bssid_ignore" },
++	{ "log_file", wpa_cli_cmd_log_file, NULL,cli_cmd_flag_none,
++	  "[file] = show/change log file path" },
+ 	{ "log_level", wpa_cli_cmd_log_level, NULL,
+ 	  cli_cmd_flag_none,
+ 	  "<level> [<timestamp>] = update the log level/timestamp\n"

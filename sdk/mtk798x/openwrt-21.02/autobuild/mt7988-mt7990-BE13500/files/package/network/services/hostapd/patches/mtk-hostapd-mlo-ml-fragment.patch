@@ -1,0 +1,37 @@
+--- hostapd-2022-07-29-b704dc72.orig/src/ap/drv_callbacks.c	2024-12-15 21:49:13.716789428 +0800
++++ hostapd-2022-07-29-b704dc72/src/ap/drv_callbacks.c	2025-03-07 14:03:38.559265491 +0800
+@@ -145,6 +145,9 @@ int hostapd_notif_assoc(struct hostapd_d
+ 	struct ieee802_11_elems elems;
+ 	const u8 *ie;
+ 	size_t ielen;
++	struct wpabuf *frag_ml_ie = NULL;
++	const u8 *ml_ie = NULL;
++	size_t ml_ie_len = 0;
+ 	u8 buf[sizeof(struct ieee80211_mgmt) + 1024];
+ 	u8 *p = buf;
+ 	u16 reason = WLAN_REASON_UNSPECIFIED;
+@@ -381,7 +384,23 @@ int hostapd_notif_assoc(struct hostapd_d
+ 		wpa_auth_set_rsn_override_2(sta->wpa_sm,
+ 					    elems.rsne_override_2 != NULL);
+ #ifdef CONFIG_MTK_IEEE80211BE
+-		ml_new_assoc_sta(sta->wpa_sm, elems.ml, elems.ml_len);
++		frag_ml_ie = ieee802_11_defrag(&elems,
++						WLAN_EID_EXTENSION,
++						WLAN_EID_EXT_MULTI_LINK);
++		if (!frag_ml_ie) {
++			wpa_printf(MSG_DEBUG, "ML: Missing frag_ml_ie, use elems.ml");
++			ml_ie = elems.ml;
++			ml_ie_len = (size_t)elems.ml_len;
++		} else {
++			ml_ie_len = (size_t)wpabuf_len(frag_ml_ie);
++			ml_ie = wpabuf_head_u8(frag_ml_ie);
++
++			wpa_hexdump(MSG_DEBUG, "Multi-link IE defrag results:",
++				ml_ie, ml_ie_len);
++		}
++		ml_new_assoc_sta(sta->wpa_sm, ml_ie, ml_ie_len);
++		if (frag_ml_ie)
++			wpabuf_free(frag_ml_ie);
+ #endif
+ 		res = wpa_validate_wpa_ie(hapd->wpa_auth, sta->wpa_sm,
+ 					  hapd->iface->freq,

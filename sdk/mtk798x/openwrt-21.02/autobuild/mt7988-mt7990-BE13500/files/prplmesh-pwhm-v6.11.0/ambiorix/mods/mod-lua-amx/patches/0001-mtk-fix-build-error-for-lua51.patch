@@ -1,0 +1,17 @@
+Index: mod-lua-amx-v0.1.10/include_priv/mod_lua.h
+===================================================================
+--- mod-lua-amx-v0.1.10.orig/include_priv/mod_lua.h
++++ mod-lua-amx-v0.1.10/include_priv/mod_lua.h
+@@ -65,9 +65,9 @@ extern "C"
+ #include <lua.h>
+ #include <lualib.h>
+ #elif defined(LUA_VERSION_5_1)
+-#include <lua5.1/lauxlib.h>
+-#include <lua5.1/lua.h>
+-#include <lua5.1/lualib.h>
++#include <lauxlib.h>
++#include <lua.h>
++#include <lualib.h>
+ #elif defined(LUA_VERSION_5_3)
+ #include <lua5.3/lauxlib.h>
+ #include <lua5.3/lua.h>

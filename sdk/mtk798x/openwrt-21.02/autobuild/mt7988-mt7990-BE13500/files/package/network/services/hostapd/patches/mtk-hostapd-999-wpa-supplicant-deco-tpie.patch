@@ -1,0 +1,112 @@
+--- hostapd-2022-07-29-b704dc72.orig/wpa_supplicant/bss.h	2024-04-21 23:15:52.854633427 +0800
++++ hostapd-2022-07-29-b704dc72/wpa_supplicant/bss.h	2024-04-21 22:10:58.396523832 +0800
+@@ -69,37 +69,25 @@ struct wpa_bss_anqp {
+ };
+ 
+ struct wpa_bss_ie_tpinfo {
+-	/** IEEE80211_ELEMID_VENDOR 221(0xdd) */
+-	u8 id;
+-	/** Length in bytes */
+-	u8 len;
+-	/** Fix value: 0x00, 0x1d, 0x0f */
+-	u8 oui[3];
+-	/** OUI type, Deco:0x01, RE:0x10 */
+-	u8 type;
+-	/** subnet type:AP:0x01, RE:0x02 */
+-	u8 net_type;
+-	/** one mesh support, support : 1, not support:0, C7 and RE300v1 are set 1 */
+-	/** one mesh enable, enable: 1, unenable: 0, depends on user */
+-	/** C7? RE300v1 is not support 4addr (0) */
+-	/** C7? RE300v1 is not support 4addr (0) */
+-	u8 bitmap;
+-	/* level in the subnet, Router: 0, +1 */
+-	u8 level;
+-	/* uplink mask: 2.4G:0x01 5G:0x10 2.4G+5G:0x11 */
+-	u8 uplink_mask;
+-	/* mac of the subnet: Router AP's Lan MAC */
+-	u8 mac[6];
+-	/* label of the subnet: group id */
+-	u8 label[8];
+-	/* uplink rate */
+-	u16 uplink_rate;
+-	/* node_id */
+-	u16 node_id;
+-	/* product type: TPIE中产品标识，值域（待确认）*/
+-	u16 product_type;
+-	/* reserved: 保留字段, 未使用，默认值为0 */
+-	u16 reserved;
++	u_int8_t            id;                       /* IEEE80211_ELEMID_VENDOR */
++    u_int8_t            len;                      /* length in bytes */
++    u_int8_t            oui[3];                   /* 0x00, 0x1d, 0x0f */
++    u_int8_t            type;                     /* OUI type */    
++    u_int8_t            awnd_net_type;            /* subnet type:FAP,HAP,RE */
++    u_int8_t            awnd_weight;              /* weight calculated by previous mode*/    
++    u_int8_t            awnd_level;               /* level in the subnet  */
++    u_int8_t            awnd_mac[6];   /* mac of the subnet */
++    u_int8_t            awnd_label[16];    /* label of the subnet */
++    u_int8_t            wait;                          /* wait for mode change */
++    u_int32_t           awnd_lanip;                    /* lan ip of AP*/
++    u_int16_t           uplink_mask ;
++    u_int16_t           uplink_rate;    
++    u_int8_t            server_detected;            /* server detect fail/sucess */
++    u_int8_t            reserve1[3];
++    u_int32_t           server_touch_time;          /* server detect success time*/
++    u_int32_t           awnd_dns;                   /* dns address of CAP */
++    u_int8_t            lan_mac[6]; 
++    u_int8_t            reserve2[2]; 	
+ };
+ 
+ /**
+--- hostapd-2022-07-29-b704dc72.orig/wpa_supplicant/config_ssid.h	2024-04-21 23:15:52.858633384 +0800
++++ hostapd-2022-07-29-b704dc72/wpa_supplicant/config_ssid.h	2024-04-21 22:27:16.132436058 +0800
+@@ -1153,7 +1153,7 @@ struct wpa_ssid {
+ 	 */
+ 	int onemesh_support;
+ 
+-#define MAX_ONEMESH_TPIE_LEN 32
++#define MAX_ONEMESH_TPIE_LEN 128
+ 	/**
+ 	 * onemesh_tpie - TP-LINK onemesh TPIE
+ 	 * value equal to struct wpa_bss_ie_tpinfo in bss.h
+--- hostapd-2022-07-29-b704dc72.orig/wpa_supplicant/events.c	2024-04-21 23:15:52.858633384 +0800
++++ hostapd-2022-07-29-b704dc72/wpa_supplicant/events.c	2024-04-21 22:28:43.568156815 +0800
+@@ -1706,11 +1706,11 @@ wpa_supplicant_select_bss(struct wpa_sup
+ 						wpa_bss_get_vendor_ie(bss, ONEMESH_IE_VENDOR_TYPE_V2);
+ 			}
+ 			if (tpie) {
+-				wpa_dbg(wpa_s, MSG_DEBUG, "bss rssi=%d, tpie_level=%d", bss->level, tpie->level);
+-				onemesh_bss = tpie->bitmap & 0x03;
+-				wpa_dbg(wpa_s, MSG_DEBUG, "bss %ssupport onemesh", onemesh_bss ? "" : "un");
++				wpa_dbg(wpa_s, MSG_DEBUG, "bss rssi=%d, tpie_level=%d", bss->level, tpie->awnd_net_type);
++				//onemesh_bss = tpie->bitmap & 0x03;
++				//wpa_dbg(wpa_s, MSG_DEBUG, "bss %ssupport onemesh", onemesh_bss ? "" : "un");
+ 
+-				if (bss->level > -75 && tpie->level == 0) {
++				if (bss->level > -75 /*&& tpie->awnd_net_type == 0*/) {
+ 					*selected_ssid = ssid;
+ 					wpa_dbg(wpa_s, MSG_DEBUG, "   selected %sBSS " MACSTR
+ 						" ssid='%s', onemesh %ssupported",
+@@ -1719,7 +1719,7 @@ wpa_supplicant_select_bss(struct wpa_sup
+ 						wpa_ssid_txt(bss->ssid, bss->ssid_len), onemesh_bss ? "" : "un");
+ 					/* Update tpie */
+ 					ssid->onemesh_support = onemesh_bss;
+-					os_memcpy(ssid->onemesh_tpie, tpie, sizeof(ssid->onemesh_tpie));
++					os_memcpy(ssid->onemesh_tpie, tpie, sizeof(struct wpa_bss_ie_tpinfo));
+ 					wpa_dbg(wpa_s, MSG_DEBUG, "update tpie");
+ 					return bss;
+ 				}
+@@ -1734,12 +1734,12 @@ wpa_supplicant_select_bss(struct wpa_sup
+ 				/* Update tpie */
+ 				if (tpie) {
+ 					ssid->onemesh_support = onemesh_bss;
+-					os_memcpy(ssid->onemesh_tpie, tpie, sizeof(ssid->onemesh_tpie));
++					os_memcpy(ssid->onemesh_tpie, tpie, sizeof(struct wpa_bss_ie_tpinfo));
+ 					wpa_dbg(wpa_s, MSG_DEBUG, "find tpie and update");
+ 				}
+ 				else {
+ 					ssid->onemesh_support = 0;
+-					os_memset(ssid->onemesh_tpie, 0, sizeof(ssid->onemesh_tpie));
++					os_memset(ssid->onemesh_tpie, 0, sizeof(struct wpa_bss_ie_tpinfo));
+ 					wpa_dbg(wpa_s, MSG_DEBUG, "not find tpie");
+ 				}
+ 			}

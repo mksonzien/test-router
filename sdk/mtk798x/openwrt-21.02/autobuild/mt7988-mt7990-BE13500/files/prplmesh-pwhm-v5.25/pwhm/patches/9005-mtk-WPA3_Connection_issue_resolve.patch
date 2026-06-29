@@ -1,0 +1,40 @@
+diff --git a/src/nl80211/wld_wpaSupp_cfgFile.c b/src/nl80211/wld_wpaSupp_cfgFile.c
+index 3600bfe..69d1446 100644
+--- a/src/nl80211/wld_wpaSupp_cfgFile.c
++++ b/src/nl80211/wld_wpaSupp_cfgFile.c
+@@ -85,6 +85,8 @@ static const char* wld_wpsConfigMethods[] = { "usba", "ethernet", "label", "disp
+ static swl_rc_ne s_setWpaSuppGlobalConfig(T_EndPoint* pEP, wld_wpaSupp_config_t* config) {
+     T_Radio* pRad = pEP->pRadio;
+     ASSERTS_NOT_NULL(pRad, SWL_RC_INVALID_PARAM, ME, "NULL");
++    T_EndPointProfile* epProfile = pEP->currentProfile;
++    ASSERTS_NOT_NULL(epProfile, SWL_RC_INVALID_PARAM, ME, "NULL");
+     swl_mapChar_t* global = wld_wpaSupp_getGlobalConfig(config);
+     ASSERTS_NOT_NULL(global, SWL_RC_ERROR, ME, "NULL");
+ 
+@@ -108,6 +110,9 @@ static swl_rc_ne s_setWpaSuppGlobalConfig(T_EndPoint* pEP, wld_wpaSupp_config_t*
+     /* By default for endpoint, wps_cred_processing should be set to 2
+      * to process received credentials internally and pass them over ctrl_iface
+      * to external program */
++    if (epProfile->secModeEnabled == SWL_SECURITY_APMODE_WPA3_P) {
++        swl_mapChar_add(global, "sae_pwe", "2");
++    }
+     swl_mapChar_add(global, "wps_cred_processing", "2");
+     return SWL_RC_OK;
+ }
+@@ -135,7 +140,7 @@ static swl_rc_ne s_setPsk(swl_mapChar_t* network, T_EndPointProfile* epProfile)
+ static swl_rc_ne s_setSaePassword(swl_mapChar_t* network, T_EndPointProfile* epProfile) {
+     ASSERTS_FALSE(swl_str_isEmpty(epProfile->saePassphrase), SWL_RC_ERROR, ME, "saePassphrase is empty");
+ 
+-    char saePassphrase[SAE_KEY_SIZE_LEN + 2];
++    char saePassphrase[SAE_KEY_SIZE_LEN + 2] = {0};
+     swl_str_catFormat(saePassphrase, sizeof(saePassphrase), "\"%s\"", epProfile->saePassphrase);
+     swl_mapChar_add(network, "sae_password", saePassphrase);
+ 
+@@ -250,7 +255,6 @@ static swl_rc_ne s_setWpaSuppNetworkConfig(T_EndPoint* pEP, wld_wpaSupp_config_t
+         swl_mapChar_add(network, "key_mgmt", "SAE");
+         swl_mapChar_add(network, "pairwise", "CCMP");
+         swl_mapChar_add(network, "group", "CCMP");
+-        swl_mapChar_add(network, "auth_alg", "OPEN");
+         ASSERT_EQUALS(s_setSaePassword(network, epProfile), SWL_RC_OK, SWL_RC_ERROR, ME,
+                       "%s: fail to set SAE password", pEP->Name);
+     }

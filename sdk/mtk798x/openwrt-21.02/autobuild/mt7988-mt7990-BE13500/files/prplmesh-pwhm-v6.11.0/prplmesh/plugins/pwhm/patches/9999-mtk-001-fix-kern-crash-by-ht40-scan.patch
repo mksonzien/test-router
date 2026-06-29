@@ -1,0 +1,13 @@
+Index: pwhm-v6.11.0/src/nl80211/wld_hostapd_cfgFile.c
+===================================================================
+--- pwhm-v6.11.0.orig/src/nl80211/wld_hostapd_cfgFile.c
++++ pwhm-v6.11.0/src/nl80211/wld_hostapd_cfgFile.c
+@@ -220,6 +220,8 @@ void wld_hostapd_cfgFile_setRadioConfig(
+     swl_mapChar_add(radConfigMap, "ieee80211d", "1");
+     swl_mapCharFmt_addValInt32(radConfigMap, "ieee80211h", pRad->IEEE80211hSupported && pRad->setRadio80211hEnable);
+ 
++    swl_mapChar_add(radConfigMap, "noscan", "1");
++
+     swl_bandwidth_e tgtChW = tgtChspec.bandwidth;
+     SAH_TRACEZ_INFO(ME, "%s: operStd:0x%x suppStd:0x%x operChw:%d maxChW:%d tgtChW:%d chan:%d",
+                     pRad->Name, pRad->operatingStandards, pRad->supportedStandards,

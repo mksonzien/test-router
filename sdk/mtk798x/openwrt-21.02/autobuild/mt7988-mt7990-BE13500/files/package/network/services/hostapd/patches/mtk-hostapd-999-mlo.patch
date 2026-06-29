@@ -1,0 +1,99 @@
+--- a/src/ml/ml_common.c	2024-06-03 19:02:52.600016500 -0700
++++ b/src/ml/ml_common.c	2024-06-03 19:05:17.777088387 -0700
+@@ -619,7 +619,7 @@
+ 	os_memcpy(ml_group->ml_addr, mld_addr, ETH_ALEN);  /*for mlo reconfig*/
+ 	hapd->ml_group = ml_group;
+ 
+-	wpa_printf(MSG_INFO, "ML: Join ML Group=%p, link:%p, link_id=%u, ml_group->ml_link_num=%zu", ml_group, link, link_id, ml_group->ml_link_num);
++	wpa_printf(MSG_INFO, "ML: Join ML Group=%p, link:%p, link_id=%u, ml_group->ml_link_num=%zu, hapd=%p", ml_group, link, link_id, ml_group->ml_link_num, hapd);
+ 
+ 	return link;
+ }
+@@ -678,8 +678,8 @@
+ 	struct wpa_ml_link *link;
+ 	u8 i;
+ 
+-	wpa_printf(MSG_INFO, "ML: " MACSTR " ml_group_init, ml_group_id=%u",
+-			MAC2STR(hapd->own_addr), mld_grp_idx);
++	wpa_printf(MSG_DEBUG, "ML: " MACSTR " ml_group_init, ml_group_id=%u, hapd=%p",
++			MAC2STR(hapd->own_addr), mld_grp_idx, hapd);
+ 
+ 	if (!interfaces)
+ 		goto done;
+@@ -692,18 +692,18 @@
+ 		for (i = 0; i < ml_group->ml_link_num; i++) {
+ 			link = &ml_group->links[i];
+ 			if (link->ctx == hapd) {
+-				wpa_printf(MSG_INFO, "ML: reinit link:%p", link);
++				wpa_printf(MSG_DEBUG, "ML: reinit link:%p", link);
+ 				return -1;
+ 			}
+ 		}
+-		wpa_printf(MSG_INFO, "ML: group has created,join it");
++		wpa_printf(MSG_DEBUG, "ML: group has created,join it");
+ 		if (ml_setup_link(hapd, ml_group, link_id, mld_addr) == NULL)
+ 			return -1;
+ 	} else {
+ 		ml_group = ml_alloc_group(hapd, mld_grp_idx, mld_addr);
+ 		if (ml_group == NULL)
+ 			return -1;
+-		wpa_printf(MSG_INFO, "ML: creat group");
++		wpa_printf(MSG_DEBUG, "ML: creat group");
+ 		if (ml_setup_link(hapd, ml_group, link_id, mld_addr) == NULL) {
+ 			os_free(ml_group);
+ 			return -1;
+@@ -763,8 +763,8 @@
+ 			continue;
+ 
+ 		if (link->ctx == hapd) {
+-			wpa_printf(MSG_INFO, "ML: Remove link %d,iface(%s) mac addr("MACSTR")",
+-				link->link_id, hapd->conf->iface, MAC2STR(link->addr));
++			wpa_printf(MSG_DEBUG, "ML: Remove link %d,iface(%s) mac addr("MACSTR"), hapd=%p",
++				link->link_id, hapd->conf->iface, MAC2STR(link->addr), hapd);
+ 			k = i;
+ 			while (ml_group->ml_link_num >= 1 && (k < (ml_group->ml_link_num - 1)) ) {
+ 				os_memcpy(&ml_group->links[k],
+@@ -775,18 +775,35 @@
+ 			ml_group->ml_link_num--;
+ 		}
+ 	}
+-	if (ml_group->ml_link_num == 0 && ml_group->links) {
+-		wpa_printf(MSG_INFO, "(%s)[%d] ML: ml_group=%p, will free. ml_group->ctx(%p), hapd(%p)",
+-			__func__, __LINE__, ml_group, ml_group->ctx, hapd);
+-		os_free(hapd->ml_group->links);
+-		ml_group->links = NULL;
+-		os_free(hapd->ml_group);
+-		hapd->ml_group = NULL;
++
++	if (ml_group->ctx == hapd) {
++		if (ml_group->ml_link_num == 0) {
++			wpa_printf(MSG_INFO, "(%s)[%d] ML: ml_group=%p, will free. ml_group->ctx(%p), hapd(%p)",
++				__func__, __LINE__, ml_group, ml_group->ctx, hapd);
++			if (ml_group->links) {
++				os_free(hapd->ml_group->links);
++				ml_group->links = NULL;
++			}
++			os_free(hapd->ml_group);
++			hapd->ml_group = NULL;
++		}
++		else
++		{
++			for (i = 0; i < ml_group->ml_link_num; i++) {
++				link = &ml_group->links[i];
++				if (link == NULL)
++					continue;
++				wpa_printf(MSG_DEBUG, "ML: mlgroup reassign to sub link interface hapd:%p->ml group:%p", link->ctx, ((struct hostapd_data *)link->ctx)->ml_group);
++				ml_group->ctx = (struct hostapd_data *)link->ctx;
++				break;
++			}
++
++		}
+ 	}
++	
+ 	return 0;
+ }
+ 
+-
+ u8 ml_get_link_id(struct wpa_state_machine *sm)
+ {
+ 	struct wpa_ml_group *ml_group = STATE_MACHINE_ML_GROUP;

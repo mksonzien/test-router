@@ -1,0 +1,70 @@
+Index: pwhm-v6.11.0/src/Plugin/wifiGen_hapd.c
+===================================================================
+--- pwhm-v6.11.0.orig/src/Plugin/wifiGen_hapd.c
++++ pwhm-v6.11.0/src/Plugin/wifiGen_hapd.c
+@@ -59,6 +59,8 @@
+ ** POSSIBILITY OF SUCH DAMAGE.
+ **
+ ****************************************************************************/
++#include <sys/stat.h>
++#include <sys/types.h>
+ #include "wld/wld.h"
+ #include "wld/wld_util.h"
+ #include "wld/wld_radio.h"
+@@ -185,6 +187,7 @@ void wifiGen_hapd_cleanup(T_Radio* pRad)
+ swl_rc_ne wifiGen_hapd_startDaemon(T_Radio* pRad) {
+     ASSERT_NOT_NULL(pRad, SWL_RC_INVALID_PARAM, ME, "NULL");
+     SAH_TRACEZ_WARNING(ME, "%s: Start hostapd", pRad->Name);
++    mkdir(HOSTAPD_CTRL_IFACE_DIR, S_IRWXU|S_IRWXG);
+     return wld_secDmn_start(pRad->hostapd);
+ }
+ 
+Index: pwhm-v6.11.0/src/Plugin/wifiGen_wpaSupp.c
+===================================================================
+--- pwhm-v6.11.0.orig/src/Plugin/wifiGen_wpaSupp.c
++++ pwhm-v6.11.0/src/Plugin/wifiGen_wpaSupp.c
+@@ -59,6 +59,8 @@
+ ** POSSIBILITY OF SUCH DAMAGE.
+ **
+ ****************************************************************************/
++#include <sys/stat.h>
++#include <sys/types.h>
+ #include "wld/wld.h"
+ #include "wld/wld_radio.h"
+ #include "wld/wld_wpaSupp_cfgFile.h"
+@@ -121,6 +123,7 @@ swl_rc_ne wifiGen_wpaSupp_startDaemon(T_
+     swl_rc_ne rc = s_writeWpaSupArgsToBuf(startArgs, sizeof(startArgs), NULL, 0, pEP);
+     ASSERT_FALSE(rc < SWL_RC_OK, rc, ME, "%s: Fail to set wpa_supplicant args", pEP->Name);
+     wld_dmn_setArgList(pEP->wpaSupp->dmnProcess, startArgs);
++    mkdir(WPASUPP_CTRL_IFACE_DIR, S_IRWXU|S_IRWXG);
+     return wld_secDmn_start(pEP->wpaSupp);
+ }
+ 
+Index: pwhm-v6.11.0/scripts/Plugin/wld_gen.sh
+===================================================================
+--- pwhm-v6.11.0.orig/scripts/Plugin/wld_gen.sh
++++ pwhm-v6.11.0/scripts/Plugin/wld_gen.sh
+@@ -60,6 +60,8 @@ start()
+     get_base_wan_address
+     prevent_netifd_to_configure_wireless
+     mkdir -p /var/lib/${name}
++    mkdir -p /var/run/hostapd
++    mkdir -p /var/run/wpa_supplicant
+     touch /var/lib/${name}/${name}_config.odl
+ 
+     if [ -f "/usr/lib/amx/${name}/preInit.sh" ]; then
+Index: pwhm-v6.11.0/include_priv/nl80211/wld_wpaCtrlMngr_priv.h
+===================================================================
+--- pwhm-v6.11.0.orig/include_priv/nl80211/wld_wpaCtrlMngr_priv.h
++++ pwhm-v6.11.0/include_priv/nl80211/wld_wpaCtrlMngr_priv.h
+@@ -64,8 +64,8 @@
+ #define __WLD_WPA_CTRL_MNGR_PRIV_H__
+ 
+ #define MAX_CONNECTION_ATTEMPTS 15
+-#define FIRST_DELAY_MS 1500
+-#define RETRY_DELAY_MS 500
++#define FIRST_DELAY_MS 15000
++#define RETRY_DELAY_MS 5000
+ 
+ #include "swl/swl_unLiList.h"
+ #include "wld_wpaCtrl_events.h"

@@ -1,0 +1,138 @@
+diff --git a/include/wld/wld_nl80211_types.h b/include/wld/wld_nl80211_types.h
+index ed4d934..53173db 100644
+--- a/include/wld/wld_nl80211_types.h
++++ b/include/wld/wld_nl80211_types.h
+@@ -223,6 +223,7 @@ typedef struct {
+     uint32_t nrSignalChains;                  // nb chains on which signal is detected
+     int8_t rssiDbmByChain[MAX_NR_ANTENNA];    // per-chain signal strength of last PPDU (dBm)
+     int8_t rssiAvgDbmByChain[MAX_NR_ANTENNA]; // per-chain signal strength average (dBm)
++    wld_assocDev_capabilities_t assocCaps;
+ 
+ } wld_nl80211_stationInfo_t;
+ 
+diff --git a/odl/wld_endpoint.odl b/odl/wld_endpoint.odl
+index 44466b1..ad2fbaa 100644
+--- a/odl/wld_endpoint.odl
++++ b/odl/wld_endpoint.odl
+@@ -308,7 +308,7 @@
+ 			 * @version 10.0
+ 			 */
+ 			%read-only string OperatingStandard{
+-				on action validate call check_enum ["Unknown","a","b","g","n","ac","be"];
++				on action validate call check_enum ["Unknown","a","b","g","n","ac","ax","be"];
+ 				default "Unknown";
+ 			}
+ 			
+diff --git a/src/Plugin/wifiGen_ep.c b/src/Plugin/wifiGen_ep.c
+index 29e0c3d..72c2f20 100644
+--- a/src/Plugin/wifiGen_ep.c
++++ b/src/Plugin/wifiGen_ep.c
+@@ -305,8 +305,8 @@ swl_rc_ne wifiGen_ep_stats(T_EndPoint* pEP, T_EndPointStats* stats) {
+     stats->rxRetries = 0;
+     stats->Retransmissions = stationInfo.txRetries;
+     stats->operatingStandard = SWL_MAX(
+-        swl_mcs_radStdFromMcsStd(stationInfo.txRate.mcsInfo.standard, pEP->pRadio->operatingFrequencyBand),
+-        swl_mcs_radStdFromMcsStd(stationInfo.rxRate.mcsInfo.standard, pEP->pRadio->operatingFrequencyBand));
++    swl_mcs_radStdFromMcsStd(stationInfo.txRate.mcsInfo.standard, pEP->pRadio->operatingFrequencyBand),
++    swl_mcs_radStdFromMcsStd(stationInfo.rxRate.mcsInfo.standard, pEP->pRadio->operatingFrequencyBand));
+     stats->LastDataUplinkRate = stationInfo.rxRate.bitrate;
+     stats->maxRxStream = (uint16_t) stationInfo.rxRate.mcsInfo.numberOfSpatialStream;
+     stats->LastDataDownlinkRate = stationInfo.txRate.bitrate;
+@@ -318,6 +318,19 @@ swl_rc_ne wifiGen_ep_stats(T_EndPoint* pEP, T_EndPointStats* stats) {
+     if(pEP->currentProfile && (stationInfo.flags.authorized == SWL_TRL_TRUE)) {
+         stats->assocCaps.currentSecurity = pEP->currentProfile->secModeEnabled;
+     }
++    stats->assocCaps.encryptMode = stationInfo.assocCaps.encryptMode;
++    memcpy(&stats->assocCaps.vendorOUI ,&stationInfo.assocCaps.vendorOUI, sizeof(swl_oui_list_t));
++    stats->assocCaps.htCapabilities = stationInfo.assocCaps.htCapabilities;
++    stats->assocCaps.vhtCapabilities = stationInfo.assocCaps.vhtCapabilities;
++    stats->assocCaps.heCapabilities = stationInfo.assocCaps.heCapabilities;
++
++    memcpy(&stats->assocCaps.supportedMCS, &stationInfo.assocCaps.supportedMCS, sizeof(swl_mcs_supMCS_t));
++    memcpy(&stats->assocCaps.supportedHtMCS, &stationInfo.assocCaps.supportedHtMCS, sizeof(swl_mcs_supMCS_t));
++    memcpy(&stats->assocCaps.supportedVhtMCS, &stationInfo.assocCaps.supportedVhtMCS, sizeof(swl_mcs_supMCS_adv_t));
++    memcpy(&stats->assocCaps.supportedHeMCS, &stationInfo.assocCaps.supportedHeMCS, sizeof(swl_mcs_supMCS_adv_t));
++    memcpy(&stats->assocCaps.supportedHe160MCS, &stationInfo.assocCaps.supportedHe160MCS, sizeof(swl_mcs_supMCS_adv_t));
++    memcpy(&stats->assocCaps.supportedHe80x80MCS, &stationInfo.assocCaps.supportedHe80x80MCS, sizeof(swl_mcs_supMCS_adv_t));
++    memcpy(&stats->assocCaps.freqCapabilities, &stationInfo.assocCaps.freqCapabilities, sizeof(swl_freqBandExt_m));
+ 
+     SAH_TRACEZ_INFO(ME, "get stats for %s OK", pEP->Name);
+ 
+diff --git a/src/nl80211/wld_nl80211_parser.c b/src/nl80211/wld_nl80211_parser.c
+index 9bc4464..1ec4f83 100644
+--- a/src/nl80211/wld_nl80211_parser.c
++++ b/src/nl80211/wld_nl80211_parser.c
+@@ -839,13 +839,29 @@ static swl_rc_ne wld_nl80211_parseSignalPerChain(struct nlattr* pSigPChain, int8
+     return SWL_RC_OK;
+ }
+ 
++static void s_copyAssocInfoFromIEs(wld_nl80211_stationInfo_t* pStation, swl_wirelessDevice_infoElements_t* pWirelessDevIE) {
++
++    memcpy(&pStation->assocCaps.vendorOUI, &pWirelessDevIE->vendorOUI, sizeof(swl_oui_list_t));
++    pStation->assocCaps.htCapabilities = pWirelessDevIE->htCapabilities;
++    pStation->assocCaps.vhtCapabilities = pWirelessDevIE->vhtCapabilities;
++    pStation->assocCaps.heCapabilities = pWirelessDevIE->heCapabilities;
++    memcpy(&pStation->assocCaps.supportedMCS, &pWirelessDevIE->supportedMCS, sizeof(swl_mcs_supMCS_t));
++    memcpy(&pStation->assocCaps.supportedHtMCS, &pWirelessDevIE->supportedHtMCS, sizeof(swl_mcs_supMCS_t));
++    memcpy(&pStation->assocCaps.supportedVhtMCS, &pWirelessDevIE->supportedVhtMCS, sizeof(pWirelessDevIE->supportedVhtMCS));
++    memcpy(&pStation->assocCaps.supportedHeMCS, &pWirelessDevIE->supportedHeMCS, sizeof(pWirelessDevIE->supportedHeMCS));
++    memcpy(&pStation->assocCaps.supportedHe160MCS, &pWirelessDevIE->supportedHe160MCS, sizeof(pWirelessDevIE->supportedHe160MCS));
++    memcpy(&pStation->assocCaps.supportedHe80x80MCS, &pWirelessDevIE->supportedHe80x80MCS, sizeof(pWirelessDevIE->supportedHe80x80MCS));    
++    pStation->assocCaps.encryptMode = pWirelessDevIE->encryptMode;
++    memcpy(&pStation->assocCaps.freqCapabilities , &pWirelessDevIE->freqCapabilities, sizeof(swl_freqBandExt_m));
++}
++
+ swl_rc_ne wld_nl80211_parseStationInfo(struct nlattr* tb[], wld_nl80211_stationInfo_t* pStation) {
+     ASSERTS_NOT_NULL(tb, SWL_RC_INVALID_PARAM, ME, "NULL");
+     ASSERTS_NOT_NULL(pStation, SWL_RC_INVALID_PARAM, ME, "NULL");
+ 
+     swl_rc_ne rc = SWL_RC_OK;
+ 
+-    struct nlattr* pSinfo[NL80211_STA_INFO_MAX + 1];
++    struct nlattr* pSinfo[NL80211_ATTR_MAX + 1];
+ 
+     static struct nla_policy statsPolicy[NL80211_STA_INFO_MAX + 1] = {
+         [NL80211_STA_INFO_INACTIVE_TIME] = { .type = NLA_U32},
+@@ -913,6 +929,14 @@ swl_rc_ne wld_nl80211_parseStationInfo(struct nlattr* tb[], wld_nl80211_stationI
+     if(pSinfo[NL80211_STA_INFO_CONNECTED_TIME]) {
+         pStation->connectedTime = nla_get_u32(pSinfo[NL80211_STA_INFO_CONNECTED_TIME]);
+     }
++    if(tb[NL80211_ATTR_IE]){
++        SAH_TRACEZ_INFO(ME, "Received NL80211_ATTR_IE attributes!");
++        size_t iesLen = nla_len(tb[NL80211_ATTR_IE]);
++        uint8_t* iesData = (uint8_t*) nla_data(tb[NL80211_ATTR_IE]);
++        swl_wirelessDevice_infoElements_t wirelessDevIE;
++        ssize_t parsedLen = swl_80211_parseInfoElementsBuffer(&wirelessDevIE, NULL, iesLen, iesData);
++        s_copyAssocInfoFromIEs(pStation ,&wirelessDevIE);
++    }
+     struct nl80211_sta_flag_update* pSFlags = NULL;
+     pStation->flags.authorized = SWL_TRL_UNKNOWN;
+     pStation->flags.authenticated = SWL_TRL_UNKNOWN;
+diff --git a/src/wld_assocdev.c b/src/wld_assocdev.c
+index 12504d8..92ca099 100644
+--- a/src/wld_assocdev.c
++++ b/src/wld_assocdev.c
+@@ -1386,9 +1386,22 @@ void wld_ad_syncCapabilities(amxd_trans_t* trans, wld_assocDev_capabilities_t* c
+ 
+     char mcsList[100];
+     memset(mcsList, 0, sizeof(mcsList));
+-    swl_conv_uint8ArrayToChar(mcsList, sizeof(mcsList), caps->supportedMCS.mcs, caps->supportedMCS.mcsNbr);
++//    swl_conv_uint8ArrayToChar(mcsList, sizeof(mcsList), caps->supportedMCS.mcs, caps->supportedMCS.mcsNbr);
++//g    amxd_trans_set_cstring_t(trans, "SupportedMCS", mcsList);
++
++    swl_conv_uint8ArrayToChar(mcsList, sizeof(mcsList), caps->supportedHtMCS.mcs, caps->supportedHtMCS.mcsNbr);
+     amxd_trans_set_cstring_t(trans, "SupportedMCS", mcsList);
+ 
++    swl_conv_uint8ArrayToChar(mcsList, sizeof(mcsList), caps->supportedVhtMCS[COM_DIR_TRANSMIT].nssMcsNbr, caps->supportedVhtMCS[COM_DIR_TRANSMIT].nssNbr);
++    amxd_trans_set_cstring_t(trans, "SupportedVhtMCS", mcsList);
++
++    swl_conv_uint8ArrayToChar(mcsList, sizeof(mcsList), caps->supportedHeMCS[COM_DIR_TRANSMIT].nssMcsNbr, caps->supportedHeMCS[COM_DIR_TRANSMIT].nssNbr);
++    amxd_trans_set_cstring_t(trans, "SupportedHeMCS", mcsList);
++
++    swl_conv_uint8ArrayToChar(mcsList, sizeof(mcsList), caps->supportedHe160MCS[COM_DIR_TRANSMIT].nssMcsNbr, caps->supportedHe160MCS[COM_DIR_TRANSMIT].nssNbr);
++    amxd_trans_set_cstring_t(trans, "SupportedHe160MCS", mcsList);
++
++
+     amxc_string_t TBufStr;
+     amxc_string_init(&TBufStr, 0);
+     s_getOUIValue(&TBufStr, &caps->vendorOUI);

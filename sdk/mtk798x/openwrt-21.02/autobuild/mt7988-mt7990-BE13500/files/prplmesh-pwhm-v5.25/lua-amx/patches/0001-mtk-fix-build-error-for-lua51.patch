@@ -1,0 +1,17 @@
+Index: lua-amx-v0.4.1/include_priv/lamx_lua5.1.h
+===================================================================
+--- lua-amx-v0.4.1.orig/include_priv/lamx_lua5.1.h
++++ lua-amx-v0.4.1/include_priv/lamx_lua5.1.h
+@@ -60,9 +60,9 @@ extern "C"
+ #endif
+ 
+ #ifndef LUA_VERSION_NONE
+-#include <lua5.1/lua.h>
+-#include <lua5.1/lauxlib.h>
+-#include <lua5.1/lualib.h>
++#include <lua.h>
++#include <lauxlib.h>
++#include <lualib.h>
+ #endif
+ 
+ #ifndef luaL_newlibtable

@@ -1,0 +1,433 @@
+From b53ed1a80f37de671d764f69a1545f5e5680c49c Mon Sep 17 00:00:00 2001
+From: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
+Date: Wed, 15 May 2024 10:57:27 +0800
+Subject: [PATCH] 999-2955-net-phy-aquantia-use-software-reset-for-MT7988.patch
+
+---
+ .../mediatek/mt7988a-88d-10g-spim-nand.dts    |  6 ----
+ .../dts/mediatek/mt7988a-dsa-10g-emmc.dts     |  6 ----
+ .../boot/dts/mediatek/mt7988a-dsa-10g-sd.dts  |  6 ----
+ .../mediatek/mt7988a-dsa-10g-snfi-nand.dts    |  6 ----
+ .../mt7988a-dsa-10g-spim-nand-CASAN.dts       |  6 ----
+ .../mediatek/mt7988a-dsa-10g-spim-nand.dts    |  6 ----
+ .../dts/mediatek/mt7988a-dsa-10g-spim-nor.dts |  6 ----
+ .../mediatek/mt7988a-dsa-i2p5g-spim-nand.dts  |  3 --
+ .../mt7988a-gsw-10g-spim-nand-4pcie.dts       |  6 ----
+ .../mediatek/mt7988a-gsw-10g-spim-nand.dts    |  6 ----
+ .../dts/mediatek/mt7988d-dsa-10g-emmc.dts     |  3 --
+ .../boot/dts/mediatek/mt7988d-dsa-10g-sd.dts  |  3 --
+ .../mediatek/mt7988d-dsa-10g-snfi-nand.dts    |  3 --
+ .../mt7988d-dsa-10g-spim-nand-CASAN.dts       |  3 --
+ .../mediatek/mt7988d-dsa-10g-spim-nand.dts    |  3 --
+ .../dts/mediatek/mt7988d-dsa-10g-spim-nor.dts |  3 --
+ .../dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts |  3 --
+ .../mt7988d-dsa-10g-wan-spim-nand.dts         |  3 --
+ .../mediatek/mt7988d-gsw-10g-spim-nand.dts    |  3 --
+ drivers/net/phy/aquantia_main.c               | 30 +++++++++++++++++++
+ 20 files changed, 30 insertions(+), 84 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts
+index c558535..441099b 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-88d-10g-spim-nand.dts
+@@ -453,18 +453,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts
+index 1fb43e5..418389a 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-emmc.dts
+@@ -295,18 +295,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts
+index c41aa57..f9425a9 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-sd.dts
+@@ -286,18 +286,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts
+index cde918b..8989191 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-snfi-nand.dts
+@@ -324,18 +324,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts
+index 834eb41..ad732aa 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand-CASAN.dts
+@@ -448,18 +448,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts
+index 224583a..bdb9634 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nand.dts
+@@ -448,18 +448,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts
+index 24c7799..4d391b1 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-10g-spim-nor.dts
+@@ -316,18 +316,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts
+index 2803b7b..061d614 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-dsa-i2p5g-spim-nand.dts
+@@ -327,9 +327,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts
+index 4ee16fd..52c2515 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand-4pcie.dts
+@@ -361,18 +361,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 	};
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts
+index b084812..e127d5c 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988a-gsw-10g-spim-nand.dts
+@@ -393,18 +393,12 @@
+ 		phy0: ethernet-phy@0 {
+ 			reg = <0>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 72 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 71 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 	};
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts
+index 2f32e45..dacbf42 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-emmc.dts
+@@ -314,9 +314,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts
+index d7e41c5..bdabc59 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-sd.dts
+@@ -305,9 +305,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts
+index bd4326f..e35f51e 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-snfi-nand.dts
+@@ -343,9 +343,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts
+index 42efe94..0db59a3 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand-CASAN.dts
+@@ -437,9 +437,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts
+index 3e2c564..bb30f93 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nand.dts
+@@ -437,9 +437,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts
+index f72c5d3..0da19ba 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-spim-nor.dts
+@@ -335,9 +335,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts
+index 71c2e3d..a5f80a1 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-emmc.dts
+@@ -314,9 +314,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts
+index 7a3d9a6..9e54293 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-dsa-10g-wan-spim-nand.dts
+@@ -437,9 +437,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts b/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts
+index 1f5ea1f..bbc69fb 100644
+--- a/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts
++++ b/arch/arm64/boot/dts/mediatek/mt7988d-gsw-10g-spim-nand.dts
+@@ -399,9 +399,6 @@
+ 		phy1: ethernet-phy@8 {
+ 			reg = <8>;
+ 			compatible = "ethernet-phy-ieee802.3-c45";
+-			reset-gpios = <&pio 3 1>;
+-			reset-assert-us = <100000>;
+-			reset-deassert-us = <221000>;
+ 			mdi-reversal = /bits/ 16 <1>;
+ 		};
+ 	};
+diff --git a/drivers/net/phy/aquantia_main.c b/drivers/net/phy/aquantia_main.c
+index 208fc7d..773450b 100644
+--- a/drivers/net/phy/aquantia_main.c
++++ b/drivers/net/phy/aquantia_main.c
+@@ -73,6 +73,9 @@
+ #define VEND1_GLOBAL_FW_ID_MAJOR		GENMASK(15, 8)
+ #define VEND1_GLOBAL_FW_ID_MINOR		GENMASK(7, 0)
+ 
++#define VEND1_GLOBAL_POR			0x2681
++#define VEND1_GLOBAL_POR_PHY_RESET		BIT(0)
++
+ #define VEND1_GLOBAL_RSVD_STAT1			0xc885
+ #define VEND1_GLOBAL_RSVD_STAT1_FW_BUILD_ID	GENMASK(7, 4)
+ #define VEND1_GLOBAL_RSVD_STAT1_PROV_ID		GENMASK(3, 0)
+@@ -646,13 +649,40 @@ static int aqr107_resume(struct phy_device *phydev)
+ 				  MDIO_CTRL1_LPOWER);
+ }
+ 
++static int aqr107_phy_reset(struct phy_device *phydev)
++{
++	int val, retries = 100;
++
++	/* Set PHY reset */
++	val = phy_write_mmd(phydev, MDIO_MMD_VEND1, VEND1_GLOBAL_POR,
++			    VEND1_GLOBAL_POR_PHY_RESET);
++	if (val < 0)
++		return val;
++
++	/* Wait PHY reset complete */
++	do {
++		val = phy_read_mmd(phydev, MDIO_MMD_VEND1, VEND1_GLOBAL_POR);
++		if (val < 0)
++			return val;
++		msleep(20);
++	} while (val && --retries);
++
++	return !val ? 0 : -ETIMEDOUT;
++}
++
+ static int aqr107_probe(struct phy_device *phydev)
+ {
++	int ret;
++
+ 	phydev->priv = devm_kzalloc(&phydev->mdio.dev,
+ 				    sizeof(struct aqr107_priv), GFP_KERNEL);
+ 	if (!phydev->priv)
+ 		return -ENOMEM;
+ 
++	ret = aqr107_phy_reset(phydev);
++	if (ret)
++		phydev_warn(phydev, "wait PHY reset timeout\n");
++
+ #ifdef CONFIG_AQUANTIA_PHY_MIB
+ 	aqr107_config_mib(phydev);
+ #endif
+-- 
+2.18.0
+

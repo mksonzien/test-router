@@ -1,0 +1,12 @@
+diff --git a/include/swl/swl_genericFrameParser.h b/include/swl/swl_genericFrameParser.h
+index a944663..6895d7c 100644
+--- a/include/swl/swl_genericFrameParser.h
++++ b/include/swl/swl_genericFrameParser.h
+@@ -107,6 +107,7 @@ typedef struct {
+     uint8_t ssidLen;
+     char ssid[SWL_80211_SSID_STR_LEN];
+     swl_security_apMode_e secModeEnabled;
++    swl_security_encMode_e encryptMode;
+     swl_radioStandard_m operatingStandards;
+     swl_wps_cfgMethod_m WPS_ConfigMethodsEnabled;
+     bool wpsRequestToEnroll;

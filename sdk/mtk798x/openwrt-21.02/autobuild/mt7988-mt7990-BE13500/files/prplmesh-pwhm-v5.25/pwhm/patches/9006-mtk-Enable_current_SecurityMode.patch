@@ -1,0 +1,15 @@
+diff --git a/src/wld_endpoint.c b/src/wld_endpoint.c
+index 8206ee4..dfc9267 100644
+--- a/src/wld_endpoint.c
++++ b/src/wld_endpoint.c
+@@ -993,6 +993,10 @@ void syncData_EndPoint2OBJ(T_EndPoint* pEP) {
+     swl_security_apModeMaskToString(TBuf, sizeof(TBuf), SWL_SECURITY_APMODEFMT_LEGACY, pEP->secModesSupported);
+     SAH_TRACEZ_INFO(ME, "Security.ModesSupported=%s", TBuf);
+     amxd_trans_set_cstring_t(&trans, "ModesSupported", TBuf);
++    if (pEP->currentProfile) {
++       SAH_TRACEZ_INFO(ME, "Security.ModeEnabled=%d", pEP->currentProfile->secModeEnabled);
++       amxd_trans_set_cstring_t(&trans, "ModeEnabled", swl_security_apModeToString(pEP->currentProfile->secModeEnabled, SWL_SECURITY_APMODEFMT_LEGACY));
++    }
+ 
+     amxd_object_t* wpsObj = amxd_object_findf(object, "WPS");
+     amxd_trans_select_object(&trans, wpsObj);
